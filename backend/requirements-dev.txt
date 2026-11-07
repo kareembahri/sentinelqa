@@ -1,2 +1,1 @@
-# Tools used only for development and testing.
-pytest==8.3.5
+# Tools used only for development (linters and type checkers are added in Phase 9).

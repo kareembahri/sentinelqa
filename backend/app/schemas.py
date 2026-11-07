@@ -8,11 +8,11 @@ not belong (mass assignment).
 
 import uuid
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, ValidationError, model_validator
 
-from app.models import LinkResult, Role, ScanStatus, ScanType
+from app.models import LinkResult, Role, ScanStatus, ScanType, TestKind, TestOutcome
 
 PASSWORD_MIN_LENGTH = 12
 PASSWORD_MAX_LENGTH = 128  # long enough for passphrases, short enough to stop hashing DoS
@@ -128,10 +128,40 @@ class CrawlOptions(StrictModel):
     )
 
 
+class QaOptions(StrictModel):
+    """Options for a browser QA run (Playwright + Pytest)."""
+
+    profile: Literal["generic", "juice_shop"] = Field(
+        "generic",
+        description="generic: read-only checks for any site. juice_shop: also logs in and registers users (lab targets only)",
+    )
+    max_duration_s: int = Field(900, ge=60, le=1800, description="Hard time limit for the whole test run")
+    timeout_s: int = Field(15, ge=2, le=60, description="Timeout for a single browser action")
+
+
+OPTION_MODELS: dict[ScanType, type[StrictModel]] = {ScanType.CRAWL: CrawlOptions, ScanType.QA: QaOptions}
+
+
 class ScanCreate(StrictModel):
     target_id: uuid.UUID
     type: ScanType = ScanType.CRAWL
-    options: CrawlOptions = Field(default_factory=CrawlOptions)
+    options: dict[str, Any] = Field(
+        default_factory=dict,
+        description="CrawlOptions for type=crawl, QaOptions for type=qa. Missing values use the defaults.",
+    )
+
+    @model_validator(mode="after")
+    def _validate_options_for_type(self) -> "ScanCreate":
+        model = OPTION_MODELS.get(self.type)
+        if model is not None:  # unsupported types are refused by the endpoint with a clear message
+            try:
+                self.options = model.model_validate(self.options).model_dump()
+            except ValidationError as exc:
+                problems = "; ".join(
+                    f"{'.'.join(str(part) for part in error['loc']) or 'options'}: {error['msg']}" for error in exc.errors()
+                )
+                raise ValueError(f"Invalid options for a {self.type.value} scan: {problems}") from None
+        return self
 
 
 class ScanOut(BaseModel):
@@ -163,6 +193,7 @@ class ScanSummary(BaseModel):
 
 class ScanDetail(ScanOut):
     summary: ScanSummary
+    tests: "TestSummary"
 
 
 class PageOut(BaseModel):
@@ -189,3 +220,31 @@ class LinkOut(BaseModel):
     redirect_chain: list[Any]
     result: LinkResult
     detail: str | None
+
+
+class TestResultOut(BaseModel):
+    __test__ = False  # not a pytest test class
+
+    id: uuid.UUID
+    key: str
+    module: str
+    kind: TestKind
+    description: str
+    outcome: TestOutcome
+    duration_ms: int | None
+    failure_message: str | None
+    has_screenshot: bool
+    diagnostics: dict[str, Any]
+
+
+class TestSummary(BaseModel):
+    __test__ = False
+
+    total: int
+    passed: int
+    failed: int
+    skipped: int
+    error: int
+
+
+ScanDetail.model_rebuild()  # resolve the forward reference to TestSummary

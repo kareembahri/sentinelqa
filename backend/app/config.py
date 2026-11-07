@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     allowed_target_hosts: str = ""
     allowed_private_lab_hosts: str = ""
 
+    # Screenshots and logs from QA test runs (a Docker volume in docker-compose.yml).
+    artifacts_dir: str = "/data/artifacts"
+
     @field_validator("secret_key")
     @classmethod
     def _secret_key_long_enough(cls, value: SecretStr) -> SecretStr:

@@ -38,13 +38,17 @@ cd $HOME\Projects\sentinelqa
 
 ## Trying the API in the browser (http://localhost:8000/docs)
 
-Every POST, PATCH and DELETE needs a CSRF token:
-1. Open **GET /api/auth/csrf** → *Try it out* → *Execute*. Copy the `csrf_token` value.
-2. Open **POST /api/auth/login** → *Try it out*. Paste the token into the **X-CSRF-Token** field, enter your email and password, *Execute*. The browser now holds your session cookie.
-3. **GET /api/auth/me** shows who you are. Paste the same token into X-CSRF-Token for every other POST/PATCH/DELETE.
-4. Create a target with **POST /api/targets**: `{"name": "Juice Shop", "base_url": "http://juice-shop:3000", "is_lab": true}`.
+The docs page adds the CSRF token to every POST, PATCH and DELETE automatically, so you never copy tokens by hand. (Other clients, such as scripts, must send the `sqa_csrf` cookie value in the `X-CSRF-Token` header.)
 
-The token stays valid until you log out. After logging out, get a new one from step 1.
+1. **POST /api/auth/login**: *Try it out*, enter your email and password, *Execute*. Leave the X-CSRF-Token field empty. Expect **200**.
+2. **GET /api/auth/me** shows who you are.
+3. Create a target with **POST /api/targets**: `{"name": "Juice Shop", "base_url": "http://juice-shop:3000", "is_lab": true}`.
+
+**Real result vs example.** After *Execute*, the real answer appears under **Server response** (just below *Request URL*). The block labelled **Example Value | Schema** further down is documentation; its ID `3fa85f64-5717-4562-b3fc-2c963f66afa6` and `"string"` values are placeholders.
+
+**Reading results in a browser tab.** GET endpoints also open directly once you are logged in, for example http://localhost:8000/api/targets. Tick *Pretty print* to format the JSON.
+
+Sessions last 60 minutes (ACCESS_TOKEN_MINUTES). After that, log in again.
 
 ## Running a website scan (Phase 3)
 
@@ -62,6 +66,28 @@ The API only queues a scan; the **worker** container runs it in the background.
 Watch the worker: `docker compose logs -f worker`.
 
 **What the crawler can and cannot see.** It reads the HTML the server sends. Juice Shop is a single-page app: most of its screens are drawn by JavaScript in the browser, so the crawler sees the start page, its scripts and styles, and paths found in robots.txt (such as `/ftp`). Phase 4 adds a real browser (Playwright) for the JavaScript-rendered screens.
+
+
+## Running browser QA tests (Phase 4)
+
+QA scans open a real Chromium browser (Playwright) and run the Pytest suites in `backend/qa_suites/` against the target.
+
+1. In /docs, **POST /api/scans** with:
+   ```json
+   {"target_id": "<Juice Shop target id>", "type": "qa", "options": {"profile": "juice_shop"}}
+   ```
+   Profiles: `generic` (read-only checks, any authorized site) and `juice_shop` (also registers test users and logs in, **lab targets only**).
+2. Wait until **GET /api/scans/{scan_id}** shows `"status": "completed"` (a few minutes). `tests` shows passed/failed counts.
+3. **GET /api/scans/{scan_id}/tests** lists every test with its kind (positive, negative, boundary, edge), outcome, duration and failure message. Add `?outcome=failed` for failures only.
+4. Failed tests have `"has_screenshot": true`. Open the screenshot in the browser:
+   `http://localhost:8000/api/scans/{scan_id}/tests/{result_id}/screenshot`
+
+A failed test is a **finding about the target**, not a broken scan: the scan still ends as `completed`. A scan ends as `failed` only when the test run itself could not finish (timeout, crash, no results).
+
+**Running the suites by hand** (useful while writing new tests):
+```powershell
+docker compose exec worker sh -c "cd qa_suites && SQA_TARGET_URL=http://juice-shop:3000/ python -m pytest -v generic juice_shop"
+```
 
 ## Everyday commands
 
@@ -114,7 +140,7 @@ docker compose run --rm api pip freeze | Out-File -Encoding utf8 backend/require
 | `password authentication failed` | Same as above: the database volume was created with a different password. |
 | `Permission denied` writing to `alembic/versions` | Run the command as root once: `docker compose run --rm --user root api alembic revision --autogenerate -m "initial schema"`. |
 | `Target database is not up to date` | Apply migrations: `docker compose run --rm api alembic upgrade head`. |
-| `403 CSRF token missing or invalid` | Get a token from GET /api/auth/csrf and send it in the X-CSRF-Token header. In /docs, paste it into the X-CSRF-Token field. |
+| `403 CSRF token missing or invalid` | In /docs: reload the page (F5) and try again, leaving the X-CSRF-Token field empty. From scripts: send the `sqa_csrf` cookie value in the X-CSRF-Token header. |
 | `401 Invalid email or password` although the password is right | After 5 wrong attempts the account is locked for 15 minutes. Wait, or have another admin unlock it with PATCH /api/users/{id} `{"unlock": true}`. |
 | `429 Too many requests` | More than 5 login attempts in a minute from your computer. Wait 60 seconds. |
 | `Target host could not be resolved` for juice-shop | The juice-shop container is not running: `docker compose up -d juice-shop`. |
@@ -123,4 +149,8 @@ docker compose run --rm api pip freeze | Out-File -Encoding utf8 backend/require
 | Scan `failed`: "Target failed the authorization check" | The target's host is no longer in ALLOWED_TARGET_HOSTS, or it now resolves to a blocked address. Check `.env` and `docker compose ps juice-shop`. |
 | `409 You already have 3 scans queued or running` | Wait for one to finish, or cancel one with POST /api/scans/{id}/cancel. |
 | Scan `failed`: "The worker stopped unexpectedly" | The worker was restarted mid-scan. Start the scan again. |
+| QA scan `failed`: "pytest exit code 4" or "produced no test results" | The suites could not start. Run them by hand (command above) to see the error, and check `docker compose logs worker`. |
+| QA scan `failed`: "hit its time limit" | Raise `max_duration_s` (up to 1800) or check that Juice Shop is responding: `docker compose ps juice-shop`. |
+| `Executable doesn't exist at /ms-playwright/...` | The image was built before Phase 4. Run `docker compose build` again. |
+| Many QA tests fail with timeouts | Juice Shop may still be starting. Wait a minute, then start the scan again. |
 | `FAILED to resolve 'db'` | The command was run outside Compose. Use `docker compose run --rm api ...` so the container joins the project network. |

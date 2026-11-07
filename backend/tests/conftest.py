@@ -12,6 +12,7 @@ os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["SECRET_KEY"] = "test-secret-key-that-is-long-enough-1234567890"
 os.environ["ALLOWED_TARGET_HOSTS"] = "juice-shop,localhost,public.sentinelqa.io"
 os.environ["ALLOWED_PRIVATE_LAB_HOSTS"] = "juice-shop"
+os.environ["ARTIFACTS_DIR"] = __import__("tempfile").mkdtemp(prefix="sqa-test-artifacts-")
 
 from collections.abc import Callable, Iterator  # noqa: E402
 

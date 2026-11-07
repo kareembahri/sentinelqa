@@ -1,5 +1,6 @@
 # SentinelQA local stack.
-# Phase 3: PostgreSQL + API + scan worker + OWASP Juice Shop. Later phases add ZAP and the dashboard.
+# Phase 4: PostgreSQL + API + scan worker (crawler and browser tests) + OWASP Juice Shop.
+# Later phases add ZAP and the dashboard.
 #
 # All values come from the .env file next to this one (copy .env.example to .env).
 # The ":?" syntax makes Compose stop with an error if a required value is missing,
@@ -16,6 +17,7 @@ x-backend-environment: &backend-environment
   COOKIE_SECURE: ${COOKIE_SECURE:-false}
   ALLOWED_TARGET_HOSTS: ${ALLOWED_TARGET_HOSTS:-}
   ALLOWED_PRIVATE_LAB_HOSTS: ${ALLOWED_PRIVATE_LAB_HOSTS:-}
+  ARTIFACTS_DIR: /data/artifacts
 
 services:
   db:
@@ -50,6 +52,7 @@ services:
     # generates appear in your project, and code changes apply on restart.
     volumes:
       - ./backend:/app
+      - artifacts:/data/artifacts  # screenshots of failed tests (the API serves them)
     # "Healthy" once the API answers, which also means migrations have run.
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
@@ -72,6 +75,9 @@ services:
         condition: service_started
     volumes:
       - ./backend:/app
+      - artifacts:/data/artifacts
+    # Chromium needs more shared memory than Docker's 64 MB default.
+    shm_size: "1gb"
     restart: unless-stopped
 
   # OWASP Juice Shop: a deliberately vulnerable web shop, used as the lab target.
@@ -85,3 +91,4 @@ services:
 
 volumes:
   pgdata:
+  artifacts:

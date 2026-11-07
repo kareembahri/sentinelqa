@@ -6,21 +6,47 @@ runs it; the dashboard polls GET /api/scans/{id} for progress.
 
 import uuid
 from datetime import UTC, datetime
+from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
+from fastapi.responses import FileResponse
 from sqlalchemy import func, select
 
 from app.audit import client_ip, record
 from app.config import get_settings
-from app.models import Job, JobState, Link, LinkResult, Page, Scan, ScanStatus, ScanType, Target
-from app.schemas import LinkOut, PageOut, ScanCreate, ScanDetail, ScanOut, ScanSummary
+from app.models import (
+    Job,
+    JobState,
+    Link,
+    LinkResult,
+    Page,
+    Scan,
+    ScanStatus,
+    ScanType,
+    Target,
+    TestCase,
+    TestOutcome,
+    TestResult,
+)
+from app.schemas import (
+    LinkOut,
+    PageOut,
+    ScanCreate,
+    ScanDetail,
+    ScanOut,
+    ScanSummary,
+    TestResultOut,
+    TestSummary,
+)
 from app.security.deps import CSRF_DOC, DbSession, TesterUser, ViewerUser
 from app.security.rate_limit import limiter
 from app.security.target_guard import TargetValidationError, validate_target
 
 router = APIRouter(prefix="/scans", tags=["scans"])
 
-AVAILABLE_TYPES = frozenset({ScanType.CRAWL})
+AVAILABLE_TYPES = frozenset({ScanType.CRAWL, ScanType.QA})
+# QA profiles that create accounts or other data on the target.
+STATE_CHANGING_QA_PROFILES = frozenset({"juice_shop"})
 MAX_ACTIVE_SCANS_PER_USER = 3
 ACTIVE = (ScanStatus.QUEUED, ScanStatus.RUNNING)
 
@@ -61,17 +87,37 @@ def _summary(db: DbSession, scan_id: uuid.UUID) -> ScanSummary:
     )
 
 
+def _test_summary(db: DbSession, scan_id: uuid.UUID) -> TestSummary:
+    counts = dict(
+        db.execute(
+            select(TestResult.outcome, func.count()).where(TestResult.scan_id == scan_id).group_by(TestResult.outcome)
+        ).all()
+    )
+    return TestSummary(
+        total=sum(counts.values()),
+        passed=counts.get(TestOutcome.PASSED, 0),
+        failed=counts.get(TestOutcome.FAILED, 0),
+        skipped=counts.get(TestOutcome.SKIPPED, 0),
+        error=counts.get(TestOutcome.ERROR, 0),
+    )
+
+
 @router.post("", response_model=ScanOut, status_code=status.HTTP_202_ACCEPTED, dependencies=[CSRF_DOC])
 @limiter.limit("10/minute")
 def create_scan(request: Request, payload: ScanCreate, actor: TesterUser, db: DbSession) -> Scan:
     if payload.type not in AVAILABLE_TYPES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Scan type '{payload.type.value}' is not available yet. Supported now: crawl.",
+            detail=f"Scan type '{payload.type.value}' is not available yet. Supported now: crawl, qa.",
         )
     target = db.get(Target, payload.target_id)
     if target is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Target not found")
+    if payload.type == ScanType.QA and payload.options.get("profile") in STATE_CHANGING_QA_PROFILES and not target.is_lab:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This QA profile registers users and logs in, so it is only allowed on lab targets",
+        )
 
     active = db.scalar(
         select(func.count()).select_from(Scan).where(Scan.started_by == actor.id, Scan.status.in_(ACTIVE))
@@ -103,7 +149,7 @@ def create_scan(request: Request, payload: ScanCreate, actor: TesterUser, db: Db
         started_by=actor.id,
         type=payload.type,
         status=ScanStatus.QUEUED,
-        config=payload.options.model_dump(),
+        config=payload.options,
     )
     db.add(scan)
     db.flush()
@@ -141,7 +187,13 @@ def list_scans(
 @router.get("/{scan_id}", response_model=ScanDetail)
 def get_scan(scan_id: uuid.UUID, _: ViewerUser, db: DbSession) -> ScanDetail:
     scan = _get_scan(db, scan_id)
-    return ScanDetail.model_validate({**ScanOut.model_validate(scan).model_dump(), "summary": _summary(db, scan.id)})
+    return ScanDetail.model_validate(
+        {
+            **ScanOut.model_validate(scan).model_dump(),
+            "summary": _summary(db, scan.id),
+            "tests": _test_summary(db, scan.id),
+        }
+    )
 
 
 @router.post("/{scan_id}/cancel", response_model=ScanOut, dependencies=[CSRF_DOC])
@@ -202,3 +254,52 @@ def list_links(
     if internal is not None:
         query = query.where(Link.internal == internal)
     return list(db.scalars(query.limit(limit).offset(offset)))
+
+
+@router.get("/{scan_id}/tests", response_model=list[TestResultOut])
+def list_test_results(
+    scan_id: uuid.UUID,
+    _: ViewerUser,
+    db: DbSession,
+    outcome: TestOutcome | None = None,
+    limit: int = Query(200, ge=1, le=1000),
+    offset: int = Query(0, ge=0),
+) -> list[TestResultOut]:
+    _get_scan(db, scan_id)
+    query = (
+        select(TestResult, TestCase)
+        .join(TestCase, TestCase.id == TestResult.test_case_id)
+        .where(TestResult.scan_id == scan_id)
+        .order_by(TestCase.module, TestCase.key)
+    )
+    if outcome is not None:
+        query = query.where(TestResult.outcome == outcome)
+    return [
+        TestResultOut(
+            id=result.id,
+            key=case.key,
+            module=case.module,
+            kind=case.kind,
+            description=case.description,
+            outcome=result.outcome,
+            duration_ms=result.duration_ms,
+            failure_message=result.failure_message,
+            has_screenshot=result.screenshot_path is not None,
+            diagnostics=result.diagnostics or {},
+        )
+        for result, case in db.execute(query.limit(limit).offset(offset)).all()
+    ]
+
+
+@router.get("/{scan_id}/tests/{result_id}/screenshot", response_class=FileResponse)
+def get_test_screenshot(scan_id: uuid.UUID, result_id: uuid.UUID, _: ViewerUser, db: DbSession) -> FileResponse:
+    """Screenshot taken when a test failed. The stored path is checked so it can never leave the artifacts folder."""
+    not_found = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Screenshot not found")
+    result = db.get(TestResult, result_id)
+    if result is None or result.scan_id != scan_id or not result.screenshot_path:
+        raise not_found
+    root = Path(get_settings().artifacts_dir).resolve()
+    path = (root / result.screenshot_path).resolve()
+    if not path.is_relative_to(root / str(scan_id)) or path.suffix != ".png" or not path.is_file():
+        raise not_found
+    return FileResponse(path, media_type="image/png")

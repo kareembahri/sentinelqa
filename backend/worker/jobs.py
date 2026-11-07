@@ -13,14 +13,32 @@ Outcome rules:
 import logging
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.models import Job, JobState, Link, LinkResult, Page, Scan, ScanStatus, Target
-from app.schemas import CrawlOptions
+from app.models import (
+    Job,
+    JobState,
+    Link,
+    LinkResult,
+    Page,
+    Scan,
+    ScanStatus,
+    ScanType,
+    Target,
+    TestCase,
+    TestKind,
+    TestOrigin,
+    TestOutcome,
+    TestResult,
+)
+from app.schemas import CrawlOptions, QaOptions
 from app.security.target_guard import TargetValidationError, validate_target
+from worker.qa.junit import ParsedCase
+from worker.qa.runner import STATE_CHANGING_PROFILES, QaRunRequest, QaRunResult, run_suites
 from worker.scanner.crawler import CrawlLimits, Crawler, PageRecord
 from worker.scanner.fetcher import Fetcher
 from worker.scanner.scope import Scope
@@ -32,6 +50,7 @@ INTERNAL_ERROR = "Internal error during the scan. The worker log contains the de
 WORKER_STOPPED = "The worker was stopped before the scan finished."
 
 FetcherFactory = Callable[[float], Fetcher]
+QaRunner = Callable[..., QaRunResult]
 
 
 def _now() -> datetime:
@@ -114,6 +133,7 @@ def run_scan_job(
     shutdown_requested: Callable[[], bool] = lambda: False,
     sleep: Callable[[float], None] | None = None,
     clock: Callable[[], float] | None = None,
+    qa_runner: QaRunner = run_suites,
 ) -> None:
     scan = db.get(Scan, job.scan_id)
     if scan is None or scan.status != ScanStatus.QUEUED:
@@ -127,7 +147,14 @@ def run_scan_job(
     scan.started_at = _now()
     scan.progress_pct = 0
     db.commit()
-    logger.info("Scan %s started for %s", scan.id, target.base_url)
+    logger.info("Scan %s (%s) started for %s", scan.id, scan.type.value, target.base_url)
+
+    if scan.type == ScanType.QA:
+        _run_qa(db, scan, job, target, settings, qa_runner, shutdown_requested)
+        return
+    if scan.type != ScanType.CRAWL:
+        _fail(db, scan, job, f"Scan type '{scan.type.value}' is not supported by this worker.")
+        return
 
     try:
         # The stored options were validated by the API; validate again in case the row was edited.
@@ -227,3 +254,121 @@ def run_scan_job(
     job.state = JobState.DONE
     db.commit()
     logger.info("Scan %s finished: %s, %d pages, %d links", scan.id, scan.status.value, result.pages, len(result.links))
+
+
+# ---------------------------------------------------------------- QA (Module B)
+
+
+def _store_test_result(db: Session, scan: Scan, case: ParsedCase) -> None:
+    test_case = db.scalar(select(TestCase).where(TestCase.key == case.key))
+    if test_case is None:
+        test_case = TestCase(
+            key=case.key,
+            module=case.module,
+            kind=TestKind(case.kind),
+            description=case.description,
+            origin=TestOrigin.BUILTIN,
+        )
+        db.add(test_case)
+        db.flush()
+    else:  # keep the test catalogue in sync with the suites
+        test_case.module = case.module
+        test_case.kind = TestKind(case.kind)
+        test_case.description = case.description
+
+    db.add(
+        TestResult(
+            scan_id=scan.id,
+            test_case_id=test_case.id,
+            outcome=TestOutcome(case.outcome),  # straight from the test run, never assumed
+            duration_ms=case.duration_ms,
+            failure_message=case.failure_message,
+            screenshot_path=f"{scan.id}/{case.screenshot}" if case.screenshot else None,
+            diagnostics=case.diagnostics,
+        )
+    )
+
+
+def _run_qa(
+    db: Session,
+    scan: Scan,
+    job: Job,
+    target: Target,
+    settings: Settings,
+    qa_runner: QaRunner,
+    shutdown_requested: Callable[[], bool],
+) -> None:
+    try:
+        options = QaOptions.model_validate(scan.config or {})
+        validate_target(target.base_url, settings, is_lab=target.is_lab)
+    except TargetValidationError as exc:
+        _fail(db, scan, job, f"Target failed the authorization check: {exc}")
+        return
+    except ValueError as exc:
+        _fail(db, scan, job, f"Invalid scan configuration: {exc}")
+        return
+    if options.profile in STATE_CHANGING_PROFILES and not target.is_lab:
+        _fail(db, scan, job, f"The '{options.profile}' profile creates accounts and is only allowed on lab targets.")
+        return
+
+    scan.progress_pct = 10
+    job.heartbeat_at = _now()
+    db.commit()
+
+    def tick() -> bool:
+        job.heartbeat_at = _now()
+        db.commit()
+        status = db.scalar(select(Scan.status).where(Scan.id == scan.id))
+        return shutdown_requested() or status == ScanStatus.CANCELLED
+
+    request = QaRunRequest(
+        target_url=target.base_url,
+        profile=options.profile,
+        artifacts_dir=Path(settings.artifacts_dir) / str(scan.id),
+        max_duration_s=options.max_duration_s,
+        action_timeout_ms=options.timeout_s * 1000,
+    )
+    try:
+        result = qa_runner(request, on_tick=tick)
+    except Exception:
+        logger.exception("QA run for scan %s crashed", scan.id)
+        _fail(db, scan, job, INTERNAL_ERROR)
+        return
+
+    if shutdown_requested():
+        _fail(db, scan, job, WORKER_STOPPED)
+        return
+
+    db.refresh(scan)
+    if scan.status == ScanStatus.CANCELLED:
+        scan.finished_at = _now()
+        scan.notes = ["Cancelled during the QA run; no test results were recorded."]
+        job.state = JobState.DONE
+        db.commit()
+        return
+
+    problem = result.problem
+    if problem is not None:
+        logger.warning("QA run for scan %s did not complete: %s\n%s", scan.id, problem, result.log_tail)
+        _fail(db, scan, job, problem)
+        return
+
+    for case in result.cases:
+        _store_test_result(db, scan, case)
+
+    counts = {outcome: sum(1 for case in result.cases if case.outcome == outcome)
+              for outcome in ("passed", "failed", "skipped", "error")}
+    notes = [
+        f"{len(result.cases)} tests: {counts['passed']} passed, {counts['failed']} failed, "
+        f"{counts['skipped']} skipped, {counts['error']} errors",
+        f"Profile: {options.profile}",
+    ]
+    if counts["failed"] or counts["error"]:
+        notes.append("Failed tests are findings about the target; screenshots are attached where available.")
+    scan.notes = notes
+    scan.status = ScanStatus.COMPLETED
+    scan.progress_pct = 100
+    scan.finished_at = _now()
+    job.state = JobState.DONE
+    db.commit()
+    logger.info("QA scan %s finished: %s", scan.id, notes[0])

@@ -5,7 +5,8 @@ FROM python:3.12.10-slim-bookworm
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 
 WORKDIR /app
 
@@ -15,6 +16,13 @@ RUN useradd --create-home --uid 10001 appuser
 # Install dependencies first so Docker can reuse this layer when only code changes.
 COPY requirements.txt requirements-dev.txt ./
 RUN pip install -r requirements.txt -r requirements-dev.txt
+
+# Chromium for the Playwright QA suites, plus the Linux libraries it needs.
+# Installed as root into a shared folder so the unprivileged user can run it.
+# /data/artifacts holds screenshots of failed tests (a Docker volume).
+RUN playwright install --with-deps chromium \
+    && mkdir -p /data/artifacts \
+    && chown appuser:appuser /data/artifacts
 
 COPY . .
 
