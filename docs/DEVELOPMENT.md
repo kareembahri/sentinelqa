@@ -102,6 +102,26 @@ PATCH /api/findings/{id}
 {"status": "false_positive", "note": "Header is set by the reverse proxy in production"}
 ```
 
+### Active scans with OWASP ZAP (lab targets only)
+
+Active scanning sends real attack payloads (SQL injection, XSS, path traversal...). SentinelQA only allows it on targets marked `is_lab` that are in `ALLOWED_PRIVATE_LAB_HOSTS`, such as Juice Shop.
+
+1. Add `ZAP_API_KEY` to `.env` (generate it with the command at the top of `.env.example`), then `docker compose up -d`.
+2. **POST /api/scans**:
+   ```json
+   {"target_id": "<juice shop id>", "type": "security", "options": {"active": true}}
+   ```
+   Optional: `zap_spider_minutes` (1-15, default 3), `zap_active_scan_minutes` (1-60, default 10), `zap_ajax_spider` (true to let ZAP explore with a real browser; slower).
+3. The scan runs the passive checks first, then ZAP: spider, active scan, then alert collection. Expect 10-20 minutes with the defaults. Progress shows in **GET /api/scans/{id}**.
+4. ZAP findings have `source: "zap"` and are **always `suspected`** (or `informational`). Each one stores the request ZAP sent and an excerpt of the response. Repeat the request, decide, then PATCH the finding to `confirmed` or `false_positive`.
+
+Tip: run a crawl of the same target first. ZAP starts from the pages that crawl found, which matters for single-page apps like Juice Shop.
+
+How ZAP is contained:
+- ZAP is only on the internal Docker network `lab` (no internet), together with Juice Shop and the worker. It has no published port.
+- Its API needs the key, which only the worker has.
+- ZAP runs in *protect* mode with a context that contains only the target, and every stage has a time limit and can be cancelled.
+
 ## Everyday commands
 
 | Task | Command |
@@ -166,4 +186,8 @@ docker compose run --rm api pip freeze | Out-File -Encoding utf8 backend/require
 | QA scan `failed`: "hit its time limit" | Raise `max_duration_s` (up to 1800) or check that Juice Shop is responding: `docker compose ps juice-shop`. |
 | `Executable doesn't exist at /ms-playwright/...` | The image was built before Phase 4. Run `docker compose build` again. |
 | Many QA tests fail with timeouts | Juice Shop may still be starting. Wait a minute, then start the scan again. |
+| `required variable ZAP_API_KEY is missing a value` | Add `ZAP_API_KEY=<generated value>` to `.env` (Phase 5B). |
+| Security scan `failed`: "The OWASP ZAP stage failed: OWASP ZAP is not reachable" | ZAP needs about a minute to start. Check `docker compose ps zap` and `docker compose logs zap`, then scan again. The passive findings of the failed scan are kept. |
+| ZAP stage fails with "HTTP 403" | The worker and ZAP have different keys. Run `docker compose up -d` after changing `.env`, so both restart with the new key. |
+| `400 Active scanning needs OWASP ZAP` | The API has no ZAP_URL: the stack was started with an old `docker-compose.yml`. Run `docker compose up -d`. |
 | `FAILED to resolve 'db'` | The command was run outside Compose. Use `docker compose run --rm api ...` so the container joins the project network. |

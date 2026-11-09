@@ -46,7 +46,9 @@ from worker.qa.runner import STATE_CHANGING_PROFILES, QaRunRequest, QaRunResult,
 from worker.scanner.crawler import CrawlLimits, Crawler, PageRecord
 from worker.scanner.fetcher import Fetcher, FetchError
 from worker.scanner.scope import Scope
+from worker.security.active import ActiveScanPlan, ZapApi, ZapUnavailable, run_active_scan
 from worker.security.checks import FindingDraft, PassiveChecks, classify
+from worker.security.zap_alerts import normalize_alerts
 
 logger = logging.getLogger("sentinelqa.worker")
 
@@ -56,6 +58,13 @@ WORKER_STOPPED = "The worker was stopped before the scan finished."
 
 FetcherFactory = Callable[[float], Fetcher]
 QaRunner = Callable[..., QaRunResult]
+ZapFactory = Callable[[Settings], ZapApi]
+
+
+def _default_zap_factory(settings: Settings) -> ZapApi:
+    from worker.security.zap import ZapClient  # imported lazily: only active scans need it
+
+    return ZapClient(settings.zap_url, settings.zap_api_key.get_secret_value())
 
 
 def _now() -> datetime:
@@ -139,6 +148,7 @@ def run_scan_job(
     sleep: Callable[[float], None] | None = None,
     clock: Callable[[], float] | None = None,
     qa_runner: QaRunner = run_suites,
+    zap_factory: ZapFactory = _default_zap_factory,
 ) -> None:
     scan = db.get(Scan, job.scan_id)
     if scan is None or scan.status != ScanStatus.QUEUED:
@@ -158,7 +168,7 @@ def run_scan_job(
         _run_qa(db, scan, job, target, settings, qa_runner, shutdown_requested)
         return
     if scan.type == ScanType.SECURITY:
-        _run_security(db, scan, job, target, settings, fetcher_factory, shutdown_requested)
+        _run_security(db, scan, job, target, settings, fetcher_factory, shutdown_requested, zap_factory, sleep, clock)
         return
     if scan.type != ScanType.CRAWL:
         _fail(db, scan, job, f"Scan type '{scan.type.value}' is not supported by this worker.")
@@ -417,6 +427,9 @@ def _run_security(
     settings: Settings,
     fetcher_factory: FetcherFactory,
     shutdown_requested: Callable[[], bool],
+    zap_factory: ZapFactory,
+    sleep: Callable[[float], None] | None,
+    clock: Callable[[], float] | None,
 ) -> None:
     try:
         options = SecurityOptions.model_validate(scan.config or {})
@@ -479,19 +492,145 @@ def _run_security(
     results = classify(first, second)
     for draft, status in results:
         _store_finding(db, scan, draft, status, source="sentinelqa")
+    passive_note = f"Passive checks: {requests} ordinary GET requests, no attack payloads"
 
+    if not options.active:
+        scan.notes = [*_finding_notes(results), passive_note.replace("Passive checks:", "Passive checks only:")]
+        _complete(db, scan, job)
+        return
+
+    # Save the passive results first: if ZAP fails later, they are not lost.
+    scan.notes = [*_finding_notes(results), passive_note, "OWASP ZAP stage running..."]
+    scan.progress_pct = 30
+    job.heartbeat_at = _now()
+    db.commit()
+    _run_zap_stage(db, scan, job, target, settings, options, scope, results, passive_note,
+                   shutdown_requested, zap_factory, sleep, clock)
+
+
+def _finding_notes(results: list[tuple[FindingDraft, str]]) -> list[str]:
     by_severity = {level: sum(1 for draft, _ in results if draft.severity == level) for level in SEVERITY_ORDER}
     by_status = {state: sum(1 for _, status in results if status == state) for state in ("confirmed", "suspected", "informational")}
-    scan.notes = [
+    return [
         f"{len(results)} findings"
         + (": " + ", ".join(f"{count} {level}" for level, count in by_severity.items() if count) if results else ""),
         f"Status: {by_status['confirmed']} confirmed (reproduced twice), {by_status['suspected']} suspected, "
         f"{by_status['informational']} informational",
-        f"Passive checks only: {requests} ordinary GET requests, no attack payloads",
     ]
+
+
+def _complete(db: Session, scan: Scan, job: Job) -> None:
     scan.status = ScanStatus.COMPLETED
     scan.progress_pct = 100
     scan.finished_at = _now()
     job.state = JobState.DONE
     db.commit()
-    logger.info("Security scan %s finished: %s", scan.id, scan.notes[0])
+    logger.info("Security scan %s finished: %s", scan.id, (scan.notes or [""])[0])
+
+
+def _seed_urls(db: Session, target: Target, scope: Scope, limit: int = 100) -> tuple[str, ...]:
+    """Pages found by this target's most recent completed crawl, so ZAP starts with a map of the site."""
+    latest = db.scalar(
+        select(Scan.id)
+        .where(Scan.target_id == target.id, Scan.type == ScanType.CRAWL, Scan.status == ScanStatus.COMPLETED)
+        .order_by(Scan.finished_at.desc())
+        .limit(1)
+    )
+    if latest is None:
+        return ()
+    urls = db.scalars(select(Page.url).where(Page.scan_id == latest).order_by(Page.depth).limit(limit)).all()
+    return tuple(url for url in urls if scope.in_scope(url))
+
+
+def _fail_zap_stage(db: Session, scan: Scan, job: Job, message: str) -> None:
+    _fail(db, scan, job, message)
+    scan.notes = [note for note in (scan.notes or []) if not note.startswith("OWASP ZAP stage running")]
+    scan.notes = [*scan.notes, "The OWASP ZAP stage did not finish; only passive-check findings were recorded."]
+    db.commit()
+
+
+def _run_zap_stage(
+    db: Session,
+    scan: Scan,
+    job: Job,
+    target: Target,
+    settings: Settings,
+    options: SecurityOptions,
+    scope: Scope,
+    passive_results: list[tuple[FindingDraft, str]],
+    passive_note: str,
+    shutdown_requested: Callable[[], bool],
+    zap_factory: ZapFactory,
+    sleep: Callable[[float], None] | None,
+    clock: Callable[[], float] | None,
+) -> None:
+    kept = "The passive-check findings were saved."
+
+    def cancelled() -> bool:
+        status = db.scalar(select(Scan.status).where(Scan.id == scan.id))
+        return shutdown_requested() or status == ScanStatus.CANCELLED
+
+    def on_progress(percent: int) -> None:
+        # Always refresh the heartbeat: an active scan can run for an hour.
+        scan.progress_pct = max(scan.progress_pct, min(percent, 99))
+        job.heartbeat_at = _now()
+        db.commit()
+
+    plan = ActiveScanPlan(
+        start_url=scope.start_url,
+        seed_urls=_seed_urls(db, target, scope),
+        spider_minutes=options.zap_spider_minutes,
+        ajax_spider=options.zap_ajax_spider,
+        ajax_minutes=options.zap_spider_minutes,
+        active_minutes=options.zap_active_scan_minutes,
+    )
+    extra: dict[str, Callable[..., object]] = {}
+    if sleep is not None:
+        extra["sleep"] = sleep
+    if clock is not None:
+        extra["clock"] = clock
+
+    zap = zap_factory(settings)
+    try:
+        validate_target(target.base_url, settings, is_lab=target.is_lab)  # re-check right before attacking
+        outcome = run_active_scan(zap, scope, plan, should_stop=cancelled, on_progress=on_progress, **extra)  # type: ignore[arg-type]
+        alerts = normalize_alerts(outcome.alerts, zap.message) if not outcome.stopped else []
+    except TargetValidationError as exc:
+        _fail_zap_stage(db, scan, job, f"Target stopped passing the authorization check before the ZAP stage: {exc} {kept}")
+        return
+    except ZapUnavailable as exc:
+        _fail_zap_stage(db, scan, job, f"The OWASP ZAP stage failed: {exc}. {kept}")
+        return
+    except Exception:
+        logger.exception("ZAP stage of scan %s crashed", scan.id)
+        _fail_zap_stage(db, scan, job, f"{INTERNAL_ERROR} {kept}")
+        return
+    finally:
+        close = getattr(zap, "close", None)
+        if callable(close):
+            close()
+
+    if shutdown_requested():
+        _fail_zap_stage(db, scan, job, f"{WORKER_STOPPED} {kept}")
+        return
+    db.refresh(scan)
+    if scan.status == ScanStatus.CANCELLED or outcome.stopped:
+        scan.notes = [*_finding_notes(passive_results), passive_note,
+                      "Cancelled during the OWASP ZAP stage; no ZAP alerts were recorded."]
+        scan.finished_at = _now()
+        job.state = JobState.DONE
+        db.commit()
+        return
+
+    for draft, status in alerts:
+        _store_finding(db, scan, draft, status, source="zap")
+    zap_suspected = sum(1 for _, status in alerts if status == "suspected")
+    scan.notes = [
+        *_finding_notes(passive_results + alerts),
+        passive_note,
+        f"OWASP ZAP: {len(outcome.alerts)} alerts grouped into {len(alerts)} findings "
+        f"({zap_suspected} need human verification)",
+        *outcome.notes,
+        "ZAP findings are never auto-confirmed: verify each one, then mark it confirmed or false_positive.",
+    ]
+    _complete(db, scan, job)

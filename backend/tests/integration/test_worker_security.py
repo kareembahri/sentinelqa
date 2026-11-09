@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.models import Finding, FindingStatus, Job, JobState, Role, Scan, ScanStatus, ScanType, Severity, Target, User
 from app.schemas import SecurityOptions
+from tests.fake_zap import SQLI_ALERT, FakeZap, header_alert
 from tests.fakes import BASE, FakeFetcher, FakePage
 from worker.jobs import run_scan_job
 
@@ -149,3 +150,132 @@ def test_cancelled_scan_records_no_findings(db_session: Session, make_scan: Call
     run(db_session, job, Cancelling(SITE))
     assert scan.status is ScanStatus.CANCELLED
     assert db_session.scalars(select(Finding)).all() == []
+
+
+# ------------------------------------------------------------- OWASP ZAP stage
+
+
+def run_active(db: Session, job: Job, zap: FakeZap, fetcher: FakeFetcher | None = None) -> None:
+    clock = {"now": 0.0}
+
+    def sleep(seconds: float) -> None:
+        clock["now"] += seconds
+
+    run_scan_job(
+        db,
+        job,
+        get_settings(),
+        lambda timeout: fetcher or FakeFetcher(SITE),
+        zap_factory=lambda settings: zap,
+        sleep=sleep,
+        clock=lambda: clock["now"],
+    )
+
+
+@pytest.fixture
+def zap_configured(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(get_settings(), "zap_url", "http://zap:8080")
+
+
+@pytest.mark.usefixtures("zap_configured")
+def test_active_scan_stores_passive_and_zap_findings(
+    db_session: Session, make_scan: Callable[..., tuple[Scan, Job]]
+) -> None:
+    scan, job = make_scan(active=True, zap_active_scan_minutes=5)
+    zap = FakeZap(alerts=[SQLI_ALERT, header_alert(f"{BASE}/"), header_alert(f"{BASE}/ftp")])
+    run_active(db_session, job, zap)
+
+    assert scan.status is ScanStatus.COMPLETED, scan.error_message
+    assert scan.progress_pct == 100
+    assert zap.closed
+    assert ("ascan", f"{BASE}/", "1", 5) in zap.calls
+    findings = db_session.scalars(select(Finding).where(Finding.scan_id == scan.id)).all()
+    zap_findings = {f.title: f for f in findings if f.source == "zap"}
+    assert set(zap_findings) == {"SQL Injection - SQLite", "Content Security Policy (CSP) Header Not Set"}
+    sqli = zap_findings["SQL Injection - SQLite"]
+    assert sqli.status is FindingStatus.SUSPECTED  # a person has to verify it
+    assert sqli.severity is Severity.HIGH
+    assert sqli.cwe == "CWE-89"
+    assert "SQLITE_ERROR" in sqli.evidence["response_excerpt"]
+    assert zap_findings["Content Security Policy (CSP) Header Not Set"].evidence["affected_url_count"] == 2
+    assert any(f.source == "sentinelqa" for f in findings)  # passive checks ran too
+    notes = " | ".join(scan.notes or [])
+    assert "OWASP ZAP: 3 alerts grouped into 2 findings" in notes
+    assert "never auto-confirmed" in notes
+
+
+@pytest.mark.usefixtures("zap_configured")
+def test_zap_starts_from_the_latest_crawl(
+    db_session: Session, make_scan: Callable[..., tuple[Scan, Job]], owner: User
+) -> None:
+    from app.models import Page
+
+    scan, job = make_scan(active=True)
+    crawl = Scan(
+        target_id=scan.target_id, started_by=owner.id, type=ScanType.CRAWL, config={},
+        status=ScanStatus.COMPLETED, queued_at=datetime.now(UTC), finished_at=datetime.now(UTC),
+    )
+    db_session.add(crawl)
+    db_session.flush()
+    db_session.add_all([
+        Page(scan_id=crawl.id, url=f"{BASE}/ftp", status_code=200, depth=1),
+        Page(scan_id=crawl.id, url="http://elsewhere.example/", status_code=200, depth=1),
+    ])
+    db_session.commit()
+    zap = FakeZap()
+    run_active(db_session, job, zap)
+    accessed = [call[1] for call in zap.calls if call[0] == "access"]
+    assert accessed == [f"{BASE}/", f"{BASE}/ftp"]
+
+
+@pytest.mark.usefixtures("zap_configured")
+def test_zap_failure_keeps_passive_findings_and_fails_honestly(
+    db_session: Session, make_scan: Callable[..., tuple[Scan, Job]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import worker.security.active as active
+
+    monkeypatch.setattr(active, "POLL_SECONDS", 60.0)
+    scan, job = make_scan(active=True)
+    run_active(db_session, job, FakeZap(unavailable_for=10_000))
+    assert scan.status is ScanStatus.FAILED
+    assert "OWASP ZAP stage failed" in (scan.error_message or "")
+    assert "passive-check findings were saved" in (scan.error_message or "")
+    findings = db_session.scalars(select(Finding).where(Finding.scan_id == scan.id)).all()
+    assert findings and all(f.source == "sentinelqa" for f in findings)
+
+
+@pytest.mark.usefixtures("zap_configured")
+def test_cancel_during_zap_stops_it(db_session: Session, make_scan: Callable[..., tuple[Scan, Job]]) -> None:
+    scan, job = make_scan(active=True)
+
+    def cancel() -> None:
+        scan.status = ScanStatus.CANCELLED
+        db_session.commit()
+
+    zap = FakeZap(scan_steps=100, on_poll=cancel)
+    run_active(db_session, job, zap)
+    assert scan.status is ScanStatus.CANCELLED
+    assert ("stop_ascan",) in zap.calls
+    assert job.state is JobState.DONE
+    sources = {f.source for f in db_session.scalars(select(Finding).where(Finding.scan_id == scan.id))}
+    assert sources == {"sentinelqa"}
+    assert any("Cancelled during the OWASP ZAP stage" in note for note in scan.notes or [])
+
+
+@pytest.mark.usefixtures("zap_configured")
+def test_non_lab_target_never_reaches_zap(db_session: Session, make_scan: Callable[..., tuple[Scan, Job]]) -> None:
+    scan, job = make_scan(is_lab=False, active=True)
+    zap = FakeZap()
+    run_active(db_session, job, zap)
+    assert scan.status is ScanStatus.FAILED
+    assert zap.calls == []
+
+
+@pytest.mark.usefixtures("zap_configured")
+def test_passive_only_scan_never_touches_zap(db_session: Session, make_scan: Callable[..., tuple[Scan, Job]]) -> None:
+    scan, job = make_scan()
+    zap = FakeZap()
+    run_active(db_session, job, zap)
+    assert scan.status is ScanStatus.COMPLETED
+    assert zap.calls == []
+    assert any("Passive checks only" in note for note in scan.notes or [])

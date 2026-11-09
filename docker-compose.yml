@@ -1,6 +1,7 @@
 # SentinelQA local stack.
-# Phase 4: PostgreSQL + API + scan worker (crawler and browser tests) + OWASP Juice Shop.
-# Later phases add ZAP and the dashboard.
+# Phase 5: PostgreSQL + API + scan worker (crawler, browser tests, security checks)
+# + OWASP ZAP (active scanner) + OWASP Juice Shop (lab target).
+# Phase 6 adds the dashboard.
 #
 # All values come from the .env file next to this one (copy .env.example to .env).
 # The ":?" syntax makes Compose stop with an error if a required value is missing,
@@ -18,6 +19,7 @@ x-backend-environment: &backend-environment
   ALLOWED_TARGET_HOSTS: ${ALLOWED_TARGET_HOSTS:-}
   ALLOWED_PRIVATE_LAB_HOSTS: ${ALLOWED_PRIVATE_LAB_HOSTS:-}
   ARTIFACTS_DIR: /data/artifacts
+  ZAP_URL: http://zap:8080
 
 services:
   db:
@@ -67,15 +69,21 @@ services:
   worker:
     build: ./backend
     command: ["python", "-m", "worker.runner"]
-    environment: *backend-environment
+    environment:
+      <<: *backend-environment
+      # Only the worker gets the ZAP key; the API never talks to ZAP.
+      ZAP_API_KEY: ${ZAP_API_KEY:?Set ZAP_API_KEY in .env}
     depends_on:
       api:
         condition: service_healthy  # waits until migrations are applied
       juice-shop:
         condition: service_started
+      zap:
+        condition: service_started
     volumes:
       - ./backend:/app
       - artifacts:/data/artifacts
+    networks: [default, lab]
     # Chromium needs more shared memory than Docker's 64 MB default.
     shm_size: "1gb"
     restart: unless-stopped
@@ -87,7 +95,40 @@ services:
     image: bkimminich/juice-shop:v17.1.1
     ports:
       - "127.0.0.1:3000:3000"
+    networks: [default, lab]
     restart: unless-stopped
+
+  # OWASP ZAP: the attack engine for ACTIVE scans (SQL injection, XSS, ...).
+  # Safety:
+  # - It is ONLY on the "lab" network, which is internal: no internet access,
+  #   so it can only reach Juice Shop (and the worker that controls it).
+  # - No "ports:": nothing outside Docker can talk to it.
+  # - Its API needs ZAP_API_KEY, sent by the worker in a header.
+  zap:
+    image: zaproxy/zap-stable:2.16.1
+    command:
+      - zap.sh
+      - -daemon
+      - -host
+      - 0.0.0.0
+      - -port
+      - "8080"
+      - -config
+      - api.key=${ZAP_API_KEY:?Set ZAP_API_KEY in .env}
+      - -config
+      - api.addrs.addr.name=.*
+      - -config
+      - api.addrs.addr.regex=true
+      - -config
+      - start.checkForUpdates=false
+      - -silent
+    networks: [lab]
+    restart: unless-stopped
+
+networks:
+  # internal: true = containers on this network cannot reach the internet.
+  lab:
+    internal: true
 
 volumes:
   pgdata:
