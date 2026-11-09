@@ -29,10 +29,10 @@ class HttpxFetcher:
             transport=transport,
         )
 
-    def fetch(self, url: str, *, read_body: bool) -> FetchResponse:
+    def fetch(self, url: str, *, read_body: bool, headers: dict[str, str] | None = None) -> FetchResponse:
         started = time.perf_counter()
         try:
-            with self._client.stream("GET", url) as response:
+            with self._client.stream("GET", url, headers=headers) as response:
                 body = b""
                 if read_body:
                     chunks: list[bytes] = []
@@ -49,6 +49,7 @@ class HttpxFetcher:
                     headers={name.lower(): value for name, value in response.headers.items()},
                     body=body,
                     elapsed_ms=int((time.perf_counter() - started) * 1000),
+                    set_cookies=tuple(response.headers.get_list("set-cookie")),
                 )
         except httpx.TimeoutException as exc:
             raise FetchError("timeout", "Request timed out") from exc

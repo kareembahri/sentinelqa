@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     # Screenshots and logs from QA test runs (a Docker volume in docker-compose.yml).
     artifacts_dir: str = "/data/artifacts"
 
+    # OWASP ZAP daemon for active security scans (Phase 5B). Empty = active scans unavailable.
+    zap_url: str = ""
+    zap_api_key: SecretStr = SecretStr("")
+
     @field_validator("secret_key")
     @classmethod
     def _secret_key_long_enough(cls, value: SecretStr) -> SecretStr:

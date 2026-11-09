@@ -25,6 +25,8 @@ class FetchResponse:
     headers: dict[str, str]  # header names in lower case
     body: bytes
     elapsed_ms: int
+    # Every Set-Cookie header (there can be several, so they are not in `headers`).
+    set_cookies: tuple[str, ...] = ()
 
     @property
     def content_type(self) -> str:
@@ -43,6 +45,6 @@ class FetchError(Exception):
 
 
 class Fetcher(Protocol):
-    def fetch(self, url: str, *, read_body: bool) -> FetchResponse:
-        """Send one GET request, without following redirects."""
+    def fetch(self, url: str, *, read_body: bool, headers: dict[str, str] | None = None) -> FetchResponse:
+        """Send one GET request (with optional extra headers), without following redirects."""
         ...

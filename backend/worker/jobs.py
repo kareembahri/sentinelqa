@@ -20,6 +20,9 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.models import (
+    Confidence,
+    Finding,
+    FindingStatus,
     Job,
     JobState,
     Link,
@@ -28,6 +31,7 @@ from app.models import (
     Scan,
     ScanStatus,
     ScanType,
+    Severity,
     Target,
     TestCase,
     TestKind,
@@ -35,13 +39,14 @@ from app.models import (
     TestOutcome,
     TestResult,
 )
-from app.schemas import CrawlOptions, QaOptions
+from app.schemas import CrawlOptions, QaOptions, SecurityOptions
 from app.security.target_guard import TargetValidationError, validate_target
 from worker.qa.junit import ParsedCase
 from worker.qa.runner import STATE_CHANGING_PROFILES, QaRunRequest, QaRunResult, run_suites
 from worker.scanner.crawler import CrawlLimits, Crawler, PageRecord
-from worker.scanner.fetcher import Fetcher
+from worker.scanner.fetcher import Fetcher, FetchError
 from worker.scanner.scope import Scope
+from worker.security.checks import FindingDraft, PassiveChecks, classify
 
 logger = logging.getLogger("sentinelqa.worker")
 
@@ -151,6 +156,9 @@ def run_scan_job(
 
     if scan.type == ScanType.QA:
         _run_qa(db, scan, job, target, settings, qa_runner, shutdown_requested)
+        return
+    if scan.type == ScanType.SECURITY:
+        _run_security(db, scan, job, target, settings, fetcher_factory, shutdown_requested)
         return
     if scan.type != ScanType.CRAWL:
         _fail(db, scan, job, f"Scan type '{scan.type.value}' is not supported by this worker.")
@@ -372,3 +380,118 @@ def _run_qa(
     job.state = JobState.DONE
     db.commit()
     logger.info("QA scan %s finished: %s", scan.id, notes[0])
+
+
+# ---------------------------------------------------------------- security (Module C)
+
+SEVERITY_ORDER = ("critical", "high", "medium", "low", "info")
+
+
+def _store_finding(db: Session, scan: Scan, draft: FindingDraft, status: str, source: str) -> None:
+    db.add(
+        Finding(
+            scan_id=scan.id,
+            source=source,
+            title=draft.title[:300],
+            category=draft.category[:100],
+            severity=Severity(draft.severity),
+            confidence=Confidence(draft.confidence),
+            status=FindingStatus(status),
+            url=draft.url,
+            parameter=draft.parameter[:200] if draft.parameter else None,
+            evidence=draft.evidence,
+            reproduction_steps=draft.reproduction_steps,
+            remediation=draft.remediation,
+            verification_guidance=draft.verification_guidance,
+            cwe=draft.cwe,
+            owasp_category=draft.owasp_category,
+        )
+    )
+
+
+def _run_security(
+    db: Session,
+    scan: Scan,
+    job: Job,
+    target: Target,
+    settings: Settings,
+    fetcher_factory: FetcherFactory,
+    shutdown_requested: Callable[[], bool],
+) -> None:
+    try:
+        options = SecurityOptions.model_validate(scan.config or {})
+        validate_target(target.base_url, settings, is_lab=target.is_lab)
+    except TargetValidationError as exc:
+        _fail(db, scan, job, f"Target failed the authorization check: {exc}")
+        return
+    except ValueError as exc:
+        _fail(db, scan, job, f"Invalid scan configuration: {exc}")
+        return
+    if options.active and not target.is_lab:
+        _fail(db, scan, job, "Active security testing is only allowed on lab targets.")
+        return
+    if options.active and not settings.zap_url:
+        _fail(db, scan, job, "Active scanning needs OWASP ZAP, which is not configured (ZAP_URL).")
+        return
+
+    def guard() -> None:
+        validate_target(target.base_url, settings, is_lab=target.is_lab)
+
+    scope = Scope.from_base_url(target.base_url)
+    fetcher = fetcher_factory(options.timeout_s)
+    requests = 0
+    try:
+        first_run = PassiveChecks(fetcher, scope, before_request=guard)
+        first = first_run.run()
+        scan.progress_pct = 30
+        job.heartbeat_at = _now()
+        db.commit()
+        # A second, independent run: only findings that reproduce are marked "confirmed".
+        second_run = PassiveChecks(fetcher, scope, before_request=guard)
+        second = second_run.run()
+        requests = first_run.requests + second_run.requests
+    except TargetValidationError as exc:
+        _fail(db, scan, job, f"Target stopped passing the authorization check during the scan: {exc}")
+        return
+    except FetchError as exc:
+        _fail(db, scan, job, f"The target could not be reached: {exc.message}")
+        return
+    except Exception:
+        logger.exception("Security scan %s crashed", scan.id)
+        _fail(db, scan, job, INTERNAL_ERROR)
+        return
+    finally:
+        close = getattr(fetcher, "close", None)
+        if callable(close):
+            close()
+
+    if shutdown_requested():
+        _fail(db, scan, job, WORKER_STOPPED)
+        return
+    db.refresh(scan)
+    if scan.status == ScanStatus.CANCELLED:
+        scan.finished_at = _now()
+        scan.notes = ["Cancelled; no findings were recorded."]
+        job.state = JobState.DONE
+        db.commit()
+        return
+
+    results = classify(first, second)
+    for draft, status in results:
+        _store_finding(db, scan, draft, status, source="sentinelqa")
+
+    by_severity = {level: sum(1 for draft, _ in results if draft.severity == level) for level in SEVERITY_ORDER}
+    by_status = {state: sum(1 for _, status in results if status == state) for state in ("confirmed", "suspected", "informational")}
+    scan.notes = [
+        f"{len(results)} findings"
+        + (": " + ", ".join(f"{count} {level}" for level, count in by_severity.items() if count) if results else ""),
+        f"Status: {by_status['confirmed']} confirmed (reproduced twice), {by_status['suspected']} suspected, "
+        f"{by_status['informational']} informational",
+        f"Passive checks only: {requests} ordinary GET requests, no attack payloads",
+    ]
+    scan.status = ScanStatus.COMPLETED
+    scan.progress_pct = 100
+    scan.finished_at = _now()
+    job.state = JobState.DONE
+    db.commit()
+    logger.info("Security scan %s finished: %s", scan.id, scan.notes[0])

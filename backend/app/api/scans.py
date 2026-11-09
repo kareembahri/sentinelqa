@@ -15,6 +15,8 @@ from sqlalchemy import func, select
 from app.audit import client_ip, record
 from app.config import get_settings
 from app.models import (
+    Finding,
+    FindingStatus,
     Job,
     JobState,
     Link,
@@ -23,12 +25,14 @@ from app.models import (
     Scan,
     ScanStatus,
     ScanType,
+    Severity,
     Target,
     TestCase,
     TestOutcome,
     TestResult,
 )
 from app.schemas import (
+    FindingSummary,
     LinkOut,
     PageOut,
     ScanCreate,
@@ -44,7 +48,7 @@ from app.security.target_guard import TargetValidationError, validate_target
 
 router = APIRouter(prefix="/scans", tags=["scans"])
 
-AVAILABLE_TYPES = frozenset({ScanType.CRAWL, ScanType.QA})
+AVAILABLE_TYPES = frozenset({ScanType.CRAWL, ScanType.QA, ScanType.SECURITY})
 # QA profiles that create accounts or other data on the target.
 STATE_CHANGING_QA_PROFILES = frozenset({"juice_shop"})
 MAX_ACTIVE_SCANS_PER_USER = 3
@@ -87,6 +91,22 @@ def _summary(db: DbSession, scan_id: uuid.UUID) -> ScanSummary:
     )
 
 
+def _finding_summary(db: DbSession, scan_id: uuid.UUID) -> FindingSummary:
+    by_severity = dict(
+        db.execute(
+            select(Finding.severity, func.count()).where(Finding.scan_id == scan_id).group_by(Finding.severity)
+        ).all()
+    )
+    by_status = dict(
+        db.execute(select(Finding.status, func.count()).where(Finding.scan_id == scan_id).group_by(Finding.status)).all()
+    )
+    return FindingSummary(
+        total=sum(by_severity.values()),
+        by_severity={level.value: by_severity.get(level, 0) for level in Severity},
+        by_status={state.value: by_status.get(state, 0) for state in FindingStatus},
+    )
+
+
 def _test_summary(db: DbSession, scan_id: uuid.UUID) -> TestSummary:
     counts = dict(
         db.execute(
@@ -108,7 +128,7 @@ def create_scan(request: Request, payload: ScanCreate, actor: TesterUser, db: Db
     if payload.type not in AVAILABLE_TYPES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Scan type '{payload.type.value}' is not available yet. Supported now: crawl, qa.",
+            detail=f"Scan type '{payload.type.value}' is not available yet. Supported now: crawl, qa, security.",
         )
     target = db.get(Target, payload.target_id)
     if target is None:
@@ -118,6 +138,17 @@ def create_scan(request: Request, payload: ScanCreate, actor: TesterUser, db: Db
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="This QA profile registers users and logs in, so it is only allowed on lab targets",
         )
+    if payload.type == ScanType.SECURITY and payload.options.get("active"):
+        if not target.is_lab:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Active security testing sends attack payloads, so it is only allowed on lab targets",
+            )
+        if not get_settings().zap_url:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Active scanning needs OWASP ZAP, which is not configured on this server",
+            )
 
     active = db.scalar(
         select(func.count()).select_from(Scan).where(Scan.started_by == actor.id, Scan.status.in_(ACTIVE))
@@ -192,6 +223,7 @@ def get_scan(scan_id: uuid.UUID, _: ViewerUser, db: DbSession) -> ScanDetail:
             **ScanOut.model_validate(scan).model_dump(),
             "summary": _summary(db, scan.id),
             "tests": _test_summary(db, scan.id),
+            "findings": _finding_summary(db, scan.id),
         }
     )
 

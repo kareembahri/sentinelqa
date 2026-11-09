@@ -89,6 +89,19 @@ A failed test is a **finding about the target**, not a broken scan: the scan sti
 docker compose exec worker sh -c "cd qa_suites && SQA_TARGET_URL=http://juice-shop:3000/ python -m pytest -v generic juice_shop"
 ```
 
+## Security scans (Phase 5)
+
+1. In /docs, **POST /api/scans**: `{"target_id": "<id>", "type": "security"}`.
+   This runs SentinelQA's **passive** checks: ordinary GET requests only, no attack payloads, so it is allowed on any authorized target. It checks security headers, Content-Security-Policy quality, cookie flags, HTTPS, CORS, Subresource Integrity on third-party scripts, technology disclosure, robots.txt, directory listings and stack traces in error pages.
+2. When the scan is `completed`, **GET /api/findings?scan_id=<scan id>** lists findings, most severe first. Filters: `severity`, `status`, `source`, `category`, `q` (text search).
+3. **GET /api/findings/{id}** shows the evidence, a curl command to reproduce it, the fix, verification guidance, the CWE and the OWASP Top 10 category.
+
+**Finding status.** Every check runs **twice**. A finding seen both times is `confirmed`; seen only once it stays `suspected` with a note. Info-level observations are `informational`. After checking a finding by hand, record your verdict (audited):
+```json
+PATCH /api/findings/{id}
+{"status": "false_positive", "note": "Header is set by the reverse proxy in production"}
+```
+
 ## Everyday commands
 
 | Task | Command |

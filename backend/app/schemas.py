@@ -12,7 +12,17 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, ValidationError, model_validator
 
-from app.models import LinkResult, Role, ScanStatus, ScanType, TestKind, TestOutcome
+from app.models import (
+    Confidence,
+    FindingStatus,
+    LinkResult,
+    Role,
+    ScanStatus,
+    ScanType,
+    Severity,
+    TestKind,
+    TestOutcome,
+)
 
 PASSWORD_MIN_LENGTH = 12
 PASSWORD_MAX_LENGTH = 128  # long enough for passphrases, short enough to stop hashing DoS
@@ -139,7 +149,23 @@ class QaOptions(StrictModel):
     timeout_s: int = Field(15, ge=2, le=60, description="Timeout for a single browser action")
 
 
-OPTION_MODELS: dict[ScanType, type[StrictModel]] = {ScanType.CRAWL: CrawlOptions, ScanType.QA: QaOptions}
+class SecurityOptions(StrictModel):
+    """Options for a security scan."""
+
+    active: bool = Field(
+        False,
+        description="Also run OWASP ZAP's spider and active scan (attack payloads). Lab targets only.",
+    )
+    timeout_s: int = Field(10, ge=1, le=30, description="Timeout for a single request")
+    zap_spider_minutes: int = Field(3, ge=1, le=15, description="Time limit for ZAP's spider")
+    zap_active_scan_minutes: int = Field(10, ge=1, le=60, description="Time limit for ZAP's active scan")
+
+
+OPTION_MODELS: dict[ScanType, type[StrictModel]] = {
+    ScanType.CRAWL: CrawlOptions,
+    ScanType.QA: QaOptions,
+    ScanType.SECURITY: SecurityOptions,
+}
 
 
 class ScanCreate(StrictModel):
@@ -194,6 +220,7 @@ class ScanSummary(BaseModel):
 class ScanDetail(ScanOut):
     summary: ScanSummary
     tests: "TestSummary"
+    findings: "FindingSummary"
 
 
 class PageOut(BaseModel):
@@ -247,4 +274,43 @@ class TestSummary(BaseModel):
     error: int
 
 
-ScanDetail.model_rebuild()  # resolve the forward reference to TestSummary
+# ---------------------------------------------------------------- findings
+
+
+class FindingSummary(BaseModel):
+    total: int
+    by_severity: dict[str, int]
+    by_status: dict[str, int]
+
+
+class FindingOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    scan_id: uuid.UUID
+    source: str
+    title: str
+    category: str
+    severity: Severity
+    confidence: Confidence
+    status: FindingStatus
+    url: str | None
+    parameter: str | None
+    evidence: dict[str, Any]
+    reproduction_steps: str | None
+    remediation: str | None
+    verification_guidance: str | None
+    cwe: str | None
+    owasp_category: str | None
+    verified_by: uuid.UUID | None
+    verified_at: datetime | None
+
+
+class FindingUpdate(StrictModel):
+    """A person's verdict after checking a finding by hand."""
+
+    status: FindingStatus
+    note: str | None = Field(None, max_length=1000, description="Why: what you checked and what you saw")
+
+
+ScanDetail.model_rebuild()  # resolve the forward references to TestSummary and FindingSummary

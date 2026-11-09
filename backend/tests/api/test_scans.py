@@ -65,7 +65,7 @@ def test_unknown_target_returns_404(client: TestClient, login_as: Callable[[Role
     assert start(client, csrf, uuid.uuid4()).status_code == 404
 
 
-@pytest.mark.parametrize("scan_type", ["security", "full"])
+@pytest.mark.parametrize("scan_type", ["full"])
 def test_later_phase_scan_types_are_refused_honestly(
     client: TestClient, login_as: Callable[[Role], User], csrf: Csrf, target: Target, scan_type: str
 ) -> None:

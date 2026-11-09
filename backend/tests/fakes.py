@@ -15,6 +15,7 @@ class FakePage:
     headers: dict[str, str] = field(default_factory=dict)
     error: str | None = None  # "timeout" or "connection" to simulate network failures
     elapsed_ms: int = 12
+    cookies: list[str] = field(default_factory=list)  # raw Set-Cookie header values
 
 
 def html(body: str, *, title: str = "Page", lang: str = "en") -> str:
@@ -33,10 +34,12 @@ class FakeFetcher:
     def __init__(self, pages: dict[str, FakePage]) -> None:
         self.pages = pages
         self.requests: list[str] = []
+        self.request_headers: list[dict[str, str]] = []
         self.closed = False
 
-    def fetch(self, url: str, *, read_body: bool) -> FetchResponse:
+    def fetch(self, url: str, *, read_body: bool, headers: dict[str, str] | None = None) -> FetchResponse:
         self.requests.append(url)
+        self.request_headers.append(dict(headers or {}))
         page = self.pages.get(url, FakePage(status=404, body="<h1>Not found</h1>"))
         if page.error:
             raise FetchError(page.error, "Request timed out" if page.error == "timeout" else "Connection failed")
@@ -47,6 +50,7 @@ class FakeFetcher:
             headers=headers,
             body=page.body.encode() if read_body else b"",
             elapsed_ms=page.elapsed_ms,
+            set_cookies=tuple(page.cookies),
         )
 
     def close(self) -> None:
