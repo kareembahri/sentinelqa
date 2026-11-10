@@ -1,0 +1,120 @@
+import { Link } from "react-router-dom";
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+
+import { ACTIVE_STATUSES, SEVERITIES, type Overview } from "../api/types";
+import { useApi } from "../api/useApi";
+import { Card, EmptyState, ErrorBox, PageHeader, ProgressBar, SEVERITY_COLORS, Spinner, StatusBadge } from "../components/ui";
+import { formatDateTime, percent, SCAN_TYPE_LABELS } from "../lib/format";
+
+function Stat({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
+  return (
+    <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+      <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
+      <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">{value}</p>
+      {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
+    </div>
+  );
+}
+
+const TEST_COLORS = { passed: "#059669", failed: "#dc2626", error: "#7c3aed", skipped: "#94a3b8" };
+
+export function OverviewPage() {
+  // Refresh every 5 s while a scan is queued or running, so the numbers follow it.
+  const { data, error, loading, reload } = useApi<Overview>("/stats/overview", (overview) =>
+    overview.recent_scans.some((scan) => ACTIVE_STATUSES.includes(scan.status)) ? 5000 : null,
+  );
+
+  if (loading && !data) return <Spinner label="Loading the overview" />;
+  if (error && !data) return <ErrorBox message={error.message} onRetry={reload} />;
+  if (!data) return null;
+
+  const severityData = SEVERITIES.map((level) => ({ name: level, count: data.findings.by_severity[level] }));
+  const testData = (["passed", "failed", "error", "skipped"] as const)
+    .map((outcome) => ({ name: outcome, value: data.tests[outcome] }))
+    .filter((item) => item.value > 0);
+
+  return (
+    <>
+      <PageHeader title="Overview" subtitle="Findings and tests are counted from the latest completed scan of each target." />
+      {error && <div className="mb-4"><ErrorBox message={error.message} onRetry={reload} /></div>}
+
+      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Stat label="Targets" value={data.targets} />
+        <Stat label="Scans" value={data.scans.total} hint={`${data.scans.by_status.running + data.scans.by_status.queued} active`} />
+        <Stat label="Open findings" value={data.findings.open} hint={`${data.findings.by_status.confirmed} confirmed, ${data.findings.by_status.suspected} suspected`} />
+        <Stat label="Test pass rate" value={percent(data.tests.pass_rate)} hint={data.tests.total ? `${data.tests.passed} of ${data.tests.total - data.tests.skipped} tests passed` : "No test runs yet"} />
+      </div>
+
+      <div className="mb-6 grid gap-6 lg:grid-cols-2">
+        <Card title="Findings by severity">
+          {data.findings.total === 0 ? (
+            <EmptyState title="No findings yet">Run a security scan to see results here.</EmptyState>
+          ) : (
+            <div className="h-64" aria-label="Findings by severity chart">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={severityData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                  <XAxis dataKey="name" tick={{ fontSize: 12 }} tickFormatter={(v: string) => v[0].toUpperCase() + v.slice(1)} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                  <Tooltip cursor={{ fill: "#f1f5f9" }} />
+                  <Bar dataKey="count" name="Findings" radius={[4, 4, 0, 0]}>
+                    {severityData.map((item) => <Cell key={item.name} fill={SEVERITY_COLORS[item.name]} />)}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+          <p className="mt-2 text-xs text-slate-500">False positives are not counted.</p>
+        </Card>
+
+        <Card title="Browser test results">
+          {testData.length === 0 ? (
+            <EmptyState title="No test runs yet">Start a "Browser QA tests" scan to see results here.</EmptyState>
+          ) : (
+            <div className="flex flex-col items-center gap-4 sm:flex-row">
+              <div className="h-56 w-full sm:w-1/2" aria-label="Test results chart">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie data={testData} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="85%" paddingAngle={2}>
+                      {testData.map((item) => <Cell key={item.name} fill={TEST_COLORS[item.name]} />)}
+                    </Pie>
+                    <Tooltip />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <ul className="space-y-2 text-sm">
+                {testData.map((item) => (
+                  <li key={item.name} className="flex items-center gap-2 capitalize">
+                    <span className="h-3 w-3 rounded-sm" style={{ backgroundColor: TEST_COLORS[item.name] }} aria-hidden />
+                    {item.name}: <span className="font-semibold tabular-nums">{item.value}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </Card>
+      </div>
+
+      <Card title="Recent scans" action={<Link to="/scans" className="text-sm font-medium text-slate-700 hover:underline">All scans</Link>}>
+        {data.recent_scans.length === 0 ? (
+          <EmptyState title="No scans yet">Add a target, then start your first scan.</EmptyState>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {data.recent_scans.map((scan) => (
+              <li key={scan.id}>
+                <Link to={`/scans/${scan.id}`} className="grid grid-cols-1 gap-2 py-3 hover:bg-slate-50 sm:grid-cols-[1fr_auto_10rem] sm:items-center sm:px-2">
+                  <span className="text-sm">
+                    <span className="font-medium text-slate-900">{SCAN_TYPE_LABELS[scan.type]}</span>
+                    <span className="block text-xs text-slate-500">{formatDateTime(scan.queued_at)}</span>
+                  </span>
+                  <StatusBadge status={scan.status} />
+                  <ProgressBar value={scan.progress_pct} status={scan.status} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </>
+  );
+}

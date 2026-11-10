@@ -1,7 +1,7 @@
 # SentinelQA local stack.
 # Phase 5: PostgreSQL + API + scan worker (crawler, browser tests, security checks)
-# + OWASP ZAP (active scanner) + OWASP Juice Shop (lab target).
-# Phase 6 adds the dashboard.
+# + OWASP ZAP (active scanner) + OWASP Juice Shop (lab target)
+# + the dashboard (Phase 6): http://localhost:5173
 #
 # All values come from the .env file next to this one (copy .env.example to .env).
 # The ":?" syntax makes Compose stop with an error if a required value is missing,
@@ -88,6 +88,26 @@ services:
     shm_size: "1gb"
     restart: unless-stopped
 
+  # The dashboard (React). In development it runs Vite's dev server, which also
+  # forwards /api to the API container, so the browser sees one website.
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    environment:
+      API_URL: http://api:8000
+      VITE_POLLING: "true"
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ./frontend:/app
+      # Libraries stay inside Docker (faster, and nothing huge in your project folder).
+      - frontend_node_modules:/app/node_modules
+    restart: unless-stopped
+
   # OWASP Juice Shop: a deliberately vulnerable web shop, used as the lab target.
   # It is insecure ON PURPOSE, so it is published on 127.0.0.1 only and must
   # never be exposed to a network.
@@ -133,3 +153,4 @@ networks:
 volumes:
   pgdata:
   artifacts:
+  frontend_node_modules:

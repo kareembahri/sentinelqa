@@ -318,3 +318,40 @@ class FindingUpdate(StrictModel):
 
 
 ScanDetail.model_rebuild()  # resolve the forward references to TestSummary and FindingSummary
+
+
+# ---------------------------------------------------------------- dashboard overview
+
+
+class OverviewScans(BaseModel):
+    total: int
+    by_status: dict[str, int]
+    by_type: dict[str, int]
+
+
+class OverviewFindings(BaseModel):
+    scans_counted: int  # latest completed security scan of each target
+    total: int
+    open: int  # suspected + confirmed
+    by_severity: dict[str, int]
+    by_status: dict[str, int]
+
+
+class OverviewTests(BaseModel):
+    __test__ = False
+
+    scans_counted: int  # latest completed QA scan of each target
+    total: int
+    passed: int
+    failed: int
+    skipped: int
+    error: int
+    pass_rate: float | None  # passed / (passed + failed + error); None when nothing ran
+
+
+class OverviewOut(BaseModel):
+    targets: int
+    scans: OverviewScans
+    findings: OverviewFindings
+    tests: OverviewTests
+    recent_scans: list[ScanOut]

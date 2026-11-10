@@ -1,0 +1,39 @@
+import type { ScanStatus, ScanType } from "../api/types";
+
+export function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+}
+
+/** "45 s", "4 min 12 s", "1 h 3 min". */
+export function formatDuration(startIso: string | null, endIso: string | null, now: Date = new Date()): string {
+  if (!startIso) return "—";
+  const start = new Date(startIso).getTime();
+  const end = endIso ? new Date(endIso).getTime() : now.getTime();
+  const seconds = Math.max(0, Math.round((end - start) / 1000));
+  if (seconds < 60) return `${seconds} s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes} min ${seconds % 60} s`;
+  return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
+
+export const SCAN_TYPE_LABELS: Record<ScanType, string> = {
+  crawl: "Website crawl",
+  qa: "Browser QA tests",
+  security: "Security scan",
+  full: "Full scan",
+};
+
+export const SCAN_STATUS_LABELS: Record<ScanStatus, string> = {
+  queued: "Queued",
+  running: "Running",
+  completed: "Completed",
+  failed: "Failed",
+  cancelled: "Cancelled",
+};
+
+export function percent(value: number | null): string {
+  return value === null ? "—" : `${Math.round(value * 100)}%`;
+}

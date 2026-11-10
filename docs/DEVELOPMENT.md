@@ -122,6 +122,16 @@ How ZAP is contained:
 - Its API needs the key, which only the worker has.
 - ZAP runs in *protect* mode with a context that contains only the target, and every stage has a time limit and can be cancelled.
 
+## The dashboard (Phase 6)
+
+Open **http://localhost:5173** and log in with your SentinelQA account.
+
+- The first `docker compose up -d` after Phase 6 downloads the website libraries (a few minutes). Follow it with `docker compose logs -f frontend` until you see `Local: http://localhost:5173/`, then press Ctrl+C to stop following.
+- Edits to files in `frontend/src` appear in the browser automatically.
+- Dashboard tests: `docker compose run --rm frontend npm test`
+- Type check: `docker compose run --rm frontend npm run typecheck`
+- The dashboard only talks to `/api` on its own address; Vite forwards that to the API container, so the session and CSRF cookies work exactly as in /docs.
+
 ## Everyday commands
 
 | Task | Command |
@@ -190,4 +200,7 @@ docker compose run --rm api pip freeze | Out-File -Encoding utf8 backend/require
 | Security scan `failed`: "The OWASP ZAP stage failed: OWASP ZAP is not reachable" | ZAP needs about a minute to start. Check `docker compose ps zap` and `docker compose logs zap`, then scan again. The passive findings of the failed scan are kept. |
 | ZAP stage fails with "HTTP 403" | The worker and ZAP have different keys. Run `docker compose up -d` after changing `.env`, so both restart with the new key. |
 | `400 Active scanning needs OWASP ZAP` | The API has no ZAP_URL: the stack was started with an old `docker-compose.yml`. Run `docker compose up -d`. |
+| http://localhost:5173 does not open | The dashboard is still installing. Check `docker compose logs frontend`. |
+| Dashboard says "Cannot reach the SentinelQA API" | The API container is down: `docker compose ps`, then `docker compose up -d`. |
+| `npm error` in `docker compose logs frontend` | Usually a download problem. Check your internet, then `docker compose restart frontend`. |
 | `FAILED to resolve 'db'` | The command was run outside Compose. Use `docker compose run --rm api ...` so the container joins the project network. |
