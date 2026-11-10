@@ -82,3 +82,58 @@ export const SEVERITIES: Severity[] = ["critical", "high", "medium", "low", "inf
 export function canEdit(user: User | null): boolean {
   return user !== null && (user.role === "tester" || user.role === "admin");
 }
+
+export type Confidence = "high" | "medium" | "low";
+export type TestOutcome = "passed" | "failed" | "skipped" | "error";
+
+export interface Finding {
+  id: string;
+  scan_id: string;
+  source: string;
+  title: string;
+  category: string;
+  severity: Severity;
+  confidence: Confidence;
+  status: FindingStatus;
+  url: string | null;
+  parameter: string | null;
+  evidence: Record<string, unknown>;
+  reproduction_steps: string | null;
+  remediation: string | null;
+  verification_guidance: string | null;
+  cwe: string | null;
+  owasp_category: string | null;
+  verified_by: string | null;
+  verified_at: string | null;
+}
+
+export interface TestResult {
+  id: string;
+  key: string;
+  module: string;
+  kind: "positive" | "negative" | "boundary" | "edge";
+  description: string;
+  outcome: TestOutcome;
+  duration_ms: number | null;
+  failure_message: string | null;
+  has_screenshot: boolean;
+  diagnostics: Record<string, unknown>;
+}
+
+export interface AuditEntry {
+  id: number;
+  user_id: string | null;
+  action: string;
+  object_type: string | null;
+  object_id: string | null;
+  ip: string | null;
+  details: Record<string, unknown>;
+  created_at: string;
+}
+
+export const FINDING_STATUSES: FindingStatus[] = ["suspected", "confirmed", "informational", "false_positive"];
+export const ROLES: Role[] = ["viewer", "tester", "admin"];
+
+export function isAdmin(user: User | null): boolean {
+  return user?.role === "admin";
+}

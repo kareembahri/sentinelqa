@@ -117,7 +117,7 @@ export function ScanDetailPage() {
         )}
 
         {data.type === "qa" && (
-          <Card title="Test results">
+          <Card title="Test results" action={<Link to={`/tests?scan=${data.id}`} className="text-sm font-medium text-slate-700 hover:underline">View each test</Link>}>
             <dl className="grid grid-cols-2 gap-4 sm:grid-cols-5">
               <Fact label="Total" value={data.tests.total} />
               <Fact label="Passed" value={data.tests.passed} />
@@ -129,7 +129,7 @@ export function ScanDetailPage() {
         )}
 
         {data.type === "security" && (
-          <Card title={`Findings (${data.findings.total})`}>
+          <Card title={`Findings (${data.findings.total})`} action={data.findings.total > 0 ? <Link to={`/findings?scan=${data.id}`} className="text-sm font-medium text-slate-700 hover:underline">View findings</Link> : undefined}>
             <div className="grid gap-6 sm:grid-cols-2">
               <ul className="space-y-2">
                 {SEVERITIES.map((level) => (

@@ -203,4 +203,5 @@ docker compose run --rm api pip freeze | Out-File -Encoding utf8 backend/require
 | http://localhost:5173 does not open | The dashboard is still installing. Check `docker compose logs frontend`. |
 | Dashboard says "Cannot reach the SentinelQA API" | The API container is down: `docker compose ps`, then `docker compose up -d`. |
 | `npm error` in `docker compose logs frontend` | Usually a download problem. Check your internet, then `docker compose restart frontend`. |
+| The dashboard ignores a new API feature, or the API behaves like before your change | The API and worker load the backend code only when they start. After changing files in `backend/`, run `docker compose restart api worker`. |
 | `FAILED to resolve 'db'` | The command was run outside Compose. Use `docker compose run --rm api ...` so the container joins the project network. |

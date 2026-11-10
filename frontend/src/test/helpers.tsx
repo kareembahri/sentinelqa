@@ -2,7 +2,7 @@ import { render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
-import type { Overview, Scan, Target, User } from "../api/types";
+import type { Finding, Overview, Scan, Target, TestResult, User } from "../api/types";
 import { AuthProvider } from "../auth/AuthContext";
 
 export const ROUTER_FUTURE = { v7_startTransition: true, v7_relativeSplatPath: true };
@@ -92,4 +92,24 @@ export function renderApp(element: ReactElement, path = "/", routePath = "*") {
       </AuthProvider>
     </MemoryRouter>,
   );
+}
+
+export const ADMIN: User = { ...USER, id: "admin-1", email: "admin@sentinelqa.io", role: "admin" };
+
+export function finding(overrides: Partial<Finding> = {}): Finding {
+  return {
+    id: "f1", scan_id: "s1", source: "zap", title: "SQL Injection", category: "dast", severity: "high", confidence: "low",
+    status: "suspected", url: "http://juice-shop:3000/rest/products/search?q=%27%28", parameter: "q",
+    evidence: { attack: "'(", evidence: "HTTP/1.1 500 Internal Server Error" },
+    reproduction_steps: "1. Send GET ...", remediation: "Use parameterised queries.", verification_guidance: "Repeat the request.",
+    cwe: "CWE-89", owasp_category: "A03:2021-Injection", verified_by: null, verified_at: null, ...overrides,
+  };
+}
+
+export function testResult(overrides: Partial<TestResult> = {}): TestResult {
+  return {
+    id: "r1", key: "juice_shop/test_login.py::test_valid_login", module: "juice_shop", kind: "positive",
+    description: "A registered user can log in", outcome: "passed", duration_ms: 2300, failure_message: null,
+    has_screenshot: false, diagnostics: {}, ...overrides,
+  };
 }

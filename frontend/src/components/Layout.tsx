@@ -1,12 +1,17 @@
 import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 
+import { isAdmin } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 
 const NAV = [
-  { to: "/", label: "Overview", end: true },
-  { to: "/targets", label: "Targets", end: false },
-  { to: "/scans", label: "Scans", end: false },
+  { to: "/", label: "Overview", end: true, adminOnly: false },
+  { to: "/targets", label: "Targets", end: false, adminOnly: false },
+  { to: "/scans", label: "Scans", end: false, adminOnly: false },
+  { to: "/findings", label: "Findings", end: false, adminOnly: false },
+  { to: "/tests", label: "Test results", end: false, adminOnly: false },
+  { to: "/activity", label: "Activity log", end: false, adminOnly: true },
+  { to: "/settings", label: "Settings", end: false, adminOnly: false },
 ];
 
 function Logo() {
@@ -39,7 +44,7 @@ export function Layout() {
 
   const links = (
     <nav className="flex flex-col gap-1" aria-label="Main">
-      {NAV.map((item) => (
+      {NAV.filter((item) => !item.adminOnly || isAdmin(user)).map((item) => (
         <NavLink
           key={item.to}
           to={item.to}

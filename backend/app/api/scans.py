@@ -204,12 +204,15 @@ def list_scans(
     db: DbSession,
     target_id: uuid.UUID | None = None,
     scan_status: ScanStatus | None = Query(None, alias="status"),
+    scan_type: ScanType | None = Query(None, alias="type"),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
 ) -> list[Scan]:
     query = select(Scan).order_by(Scan.queued_at.desc())
     if target_id is not None:
         query = query.where(Scan.target_id == target_id)
+    if scan_type is not None:
+        query = query.where(Scan.type == scan_type)
     if scan_status is not None:
         query = query.where(Scan.status == scan_status)
     return list(db.scalars(query.limit(limit).offset(offset)))

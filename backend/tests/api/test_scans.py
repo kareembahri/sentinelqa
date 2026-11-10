@@ -153,6 +153,17 @@ def test_list_and_filter_scans(
     assert client.get("/api/scans", params={"target_id": str(uuid.uuid4())}).json() == []
 
 
+def test_filter_scans_by_type(
+    client: TestClient, login_as: Callable[[Role], User], csrf: Csrf, target: Target
+) -> None:
+    login_as(Role.TESTER)
+    crawl = start(client, csrf, target.id).json()["id"]
+    security = start(client, csrf, target.id, type="security").json()["id"]
+    assert [s["id"] for s in client.get("/api/scans", params={"type": "security"}).json()] == [security]
+    assert [s["id"] for s in client.get("/api/scans", params={"type": "crawl"}).json()] == [crawl]
+    assert client.get("/api/scans", params={"type": "nonsense"}).status_code == 422
+
+
 def test_detail_summary_and_result_endpoints(
     client: TestClient, login_as: Callable[[Role], User], csrf: Csrf, target: Target, db_session: Session
 ) -> None:

@@ -1,0 +1,166 @@
+import { useState, type FormEvent } from "react";
+
+import { ApiError, apiRequest } from "../api/client";
+import { isAdmin, ROLES, type Role, type User } from "../api/types";
+import { useApi } from "../api/useApi";
+import { useAuth } from "../auth/AuthContext";
+import { buttonClass, Card, ErrorBox, inputClass, labelClass, PageHeader, secondaryButtonClass, selectClass, Spinner } from "../components/ui";
+import { formatDateTime } from "../lib/format";
+
+const ROLE_HELP: Record<Role, string> = {
+  viewer: "Can read targets, scans, findings and test results.",
+  tester: "Viewer rights, plus: add targets, start and cancel scans, record verdicts.",
+  admin: "Tester rights, plus: manage users and read the activity log.",
+};
+export const MIN_PASSWORD = 12;
+
+function isLocked(user: User): boolean {
+  return user.locked_until !== null && new Date(user.locked_until).getTime() > Date.now();
+}
+
+function AddUserForm({ onAdded }: { onAdded: () => void }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [role, setRole] = useState<Role>("viewer");
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const onSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    setDone(null);
+    try {
+      const created = await apiRequest<User>("/users", { method: "POST", body: { email: email.trim(), password, role } });
+      setDone(`${created.email} can now log in as ${created.role}.`);
+      setEmail("");
+      onAdded();
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "Could not add the user.");
+    } finally {
+      setPassword("");
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={onSubmit} className="grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-3">
+      <div>
+        <label htmlFor="new-email" className={labelClass}>Email</label>
+        <input id="new-email" type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
+      </div>
+      <div>
+        <label htmlFor="new-password" className={labelClass}>Password</label>
+        <input id="new-password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} />
+        <p className="mt-1 text-xs text-slate-500">At least {MIN_PASSWORD} characters. Give it to the person privately.</p>
+      </div>
+      <div>
+        <label htmlFor="new-role" className={labelClass}>Role</label>
+        <select id="new-role" value={role} onChange={(e) => setRole(e.target.value as Role)} className={`${selectClass} sm:w-full`}>
+          {ROLES.map((value) => <option key={value} value={value}>{value}</option>)}
+        </select>
+      </div>
+      {error && <div className="sm:col-span-3"><ErrorBox message={error} /></div>}
+      {done && <p role="status" className="text-sm text-emerald-700 sm:col-span-3">{done}</p>}
+      <div className="sm:col-span-3">
+        <button type="submit" disabled={busy || !email.trim() || password.length < MIN_PASSWORD} className={buttonClass}>{busy ? "Adding…" : "Add user"}</button>
+      </div>
+    </form>
+  );
+}
+
+function UsersCard({ me }: { me: User }) {
+  const users = useApi<User[]>("/users?limit=200");
+  const [error, setError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const update = async (target: User, change: Record<string, unknown>) => {
+    setBusyId(target.id);
+    setError(null);
+    try {
+      await apiRequest<User>(`/users/${target.id}`, { method: "PATCH", body: change });
+      users.reload();
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "Could not update the user.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  return (
+    <Card title="Users">
+      <p className="mb-4 text-sm text-slate-500">Changing a role or deactivating someone ends their current session.</p>
+      {users.loading && !users.data && <Spinner label="Loading users" />}
+      {users.error && <ErrorBox message={users.error.message} onRetry={users.reload} />}
+      {error && <div className="mb-4"><ErrorBox message={error} /></div>}
+      {users.data && (
+        <div className="mb-4 overflow-x-auto">
+          <table className="min-w-full divide-y divide-slate-200 text-sm">
+            <thead className="text-left text-xs font-medium uppercase tracking-wide text-slate-500">
+              <tr>
+                <th scope="col" className="py-2 pr-4">Email</th>
+                <th scope="col" className="py-2 pr-4">Role</th>
+                <th scope="col" className="py-2 pr-4">Status</th>
+                <th scope="col" className="py-2">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {users.data.map((person) => {
+                const self = person.id === me.id;
+                return (
+                  <tr key={person.id}>
+                    <td className="py-2 pr-4 text-slate-900">{person.email}{self && <span className="ml-2 text-xs text-slate-500">(you)</span>}</td>
+                    <td className="py-2 pr-4">
+                      <label htmlFor={`role-${person.id}`} className="sr-only">Role of {person.email}</label>
+                      <select id={`role-${person.id}`} value={person.role} disabled={self || busyId === person.id}
+                        onChange={(e) => update(person, { role: e.target.value })} className={selectClass}>
+                        {ROLES.map((value) => <option key={value} value={value}>{value}</option>)}
+                      </select>
+                    </td>
+                    <td className="py-2 pr-4">
+                      {!person.is_active ? <span className="text-slate-500">Deactivated</span> : isLocked(person) ? <span className="text-amber-700">Locked until {formatDateTime(person.locked_until)}</span> : <span className="text-emerald-700">Active</span>}
+                    </td>
+                    <td className="flex flex-wrap gap-2 py-2">
+                      {isLocked(person) && (
+                        <button type="button" disabled={busyId === person.id} onClick={() => update(person, { unlock: true })} className={secondaryButtonClass}>Unlock</button>
+                      )}
+                      {!self && (
+                        <button type="button" disabled={busyId === person.id} onClick={() => update(person, { is_active: !person.is_active })} className={secondaryButtonClass}>
+                          {person.is_active ? "Deactivate" : "Reactivate"}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <AddUserForm onAdded={users.reload} />
+    </Card>
+  );
+}
+
+export function SettingsPage() {
+  const { user } = useAuth();
+  if (!user) return null;
+  return (
+    <>
+      <PageHeader title="Settings" />
+      <div className="space-y-6">
+        <Card title="Your account">
+          <dl className="grid gap-4 sm:grid-cols-3">
+            <div><dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Email</dt><dd className="mt-1 break-all text-sm">{user.email}</dd></div>
+            <div><dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Role</dt><dd className="mt-1 text-sm capitalize">{user.role}</dd></div>
+            <div><dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Member since</dt><dd className="mt-1 text-sm">{formatDateTime(user.created_at)}</dd></div>
+          </dl>
+          <p className="mt-4 text-sm text-slate-600">{ROLE_HELP[user.role]}</p>
+          <p className="mt-2 text-xs text-slate-500">Sessions end after 60 minutes (the default) or when you log out. Changing your password is not available in the dashboard yet.</p>
+        </Card>
+        {isAdmin(user) && <UsersCard me={user} />}
+      </div>
+    </>
+  );
+}

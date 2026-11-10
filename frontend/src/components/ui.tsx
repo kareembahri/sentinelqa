@@ -1,7 +1,7 @@
 // Small building blocks shared by every page.
 import type { ReactNode } from "react";
 
-import type { FindingStatus, ScanStatus, Severity } from "../api/types";
+import type { FindingStatus, ScanStatus, Severity, TestOutcome } from "../api/types";
 import { SCAN_STATUS_LABELS } from "../lib/format";
 
 export function Card({ title, action, children }: { title?: string; action?: ReactNode; children: ReactNode }) {
@@ -128,3 +128,35 @@ export const secondaryButtonClass =
 export const inputClass =
   "block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500 disabled:bg-slate-100";
 export const labelClass = "mb-1 block text-sm font-medium text-slate-700";
+
+const FINDING_STATUS_STYLES: Record<FindingStatus, string> = {
+  suspected: "bg-amber-50 text-amber-800 ring-amber-300",
+  confirmed: "bg-red-50 text-red-700 ring-red-300",
+  informational: "bg-slate-100 text-slate-700 ring-slate-300",
+  false_positive: "bg-emerald-50 text-emerald-700 ring-emerald-300",
+};
+
+export function FindingStatusBadge({ status }: { status: FindingStatus }) {
+  return (
+    <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${FINDING_STATUS_STYLES[status]}`}>
+      {FINDING_STATUS_LABELS[status]}
+    </span>
+  );
+}
+
+const OUTCOME_STYLES: Record<TestOutcome, string> = {
+  passed: "bg-emerald-50 text-emerald-700 ring-emerald-300",
+  failed: "bg-red-50 text-red-700 ring-red-300",
+  error: "bg-violet-50 text-violet-700 ring-violet-300",
+  skipped: "bg-slate-100 text-slate-600 ring-slate-300",
+};
+
+export function OutcomeBadge({ outcome }: { outcome: TestOutcome }) {
+  return (
+    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium capitalize ring-1 ring-inset ${OUTCOME_STYLES[outcome]}`}>
+      {outcome}
+    </span>
+  );
+}
+
+export const selectClass = "block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500 sm:w-auto";

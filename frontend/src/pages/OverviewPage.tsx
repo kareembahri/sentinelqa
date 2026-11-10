@@ -95,6 +95,8 @@ export function OverviewPage() {
         </Card>
       </div>
 
+      <p className="mb-6 text-sm"><Link to="/findings" className="font-medium text-slate-700 hover:underline">Review findings →</Link></p>
+
       <Card title="Recent scans" action={<Link to="/scans" className="text-sm font-medium text-slate-700 hover:underline">All scans</Link>}>
         {data.recent_scans.length === 0 ? (
           <EmptyState title="No scans yet">Add a target, then start your first scan.</EmptyState>

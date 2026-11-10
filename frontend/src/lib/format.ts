@@ -37,3 +37,14 @@ export const SCAN_STATUS_LABELS: Record<ScanStatus, string> = {
 export function percent(value: number | null): string {
   return value === null ? "—" : `${Math.round(value * 100)}%`;
 }
+
+/** "Juice Shop · 10 Nov 2026, 00:12 · active" for scan pickers. */
+export function scanOptionLabel(
+  scan: { queued_at: string; status: ScanStatus; config: Record<string, unknown> },
+  targetName: string | undefined,
+): string {
+  const parts = [targetName ?? "Unknown target", formatDateTime(scan.queued_at)];
+  if (scan.config.active === true) parts.push("active");
+  const label = parts.join(" · ");
+  return scan.status === "completed" ? label : `${label} (${SCAN_STATUS_LABELS[scan.status].toLowerCase()})`;
+}
