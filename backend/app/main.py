@@ -9,7 +9,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from slowapi.errors import RateLimitExceeded
 
 from app import __version__
-from app.api import audit, auth, findings, health, scans, stats, targets, users
+from app.api import ai, audit, auth, findings, health, scans, stats, targets, users
 from app.config import get_settings
 from app.security.rate_limit import limiter, rate_limit_exceeded_handler
 from app.security.tokens import CSRF_COOKIE, CSRF_HEADER, csrf_request_valid
@@ -151,6 +151,7 @@ def create_app() -> FastAPI:
         findings.router,
         audit.router,
         stats.router,
+        ai.router,
     ):
         app.include_router(router, prefix="/api")
     return app

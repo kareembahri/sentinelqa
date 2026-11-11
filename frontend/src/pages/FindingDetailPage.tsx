@@ -5,6 +5,7 @@ import { ApiError, apiRequest } from "../api/client";
 import { canEdit, FINDING_STATUSES, type Finding, type FindingStatus } from "../api/types";
 import { useApi } from "../api/useApi";
 import { useAuth } from "../auth/AuthContext";
+import { AiPanel } from "../components/AiPanel";
 import { DetailList, DetailValue } from "../components/Details";
 import { buttonClass, Card, ErrorBox, FINDING_STATUS_LABELS, FindingStatusBadge, inputClass, PageHeader, SeverityBadge, Spinner } from "../components/ui";
 import { formatDateTime } from "../lib/format";
@@ -142,6 +143,7 @@ export function FindingDetailPage() {
           ) : (
             <Card title="Your verdict"><p className="text-sm text-slate-600">Viewers can read findings. A tester or admin records verdicts.</p></Card>
           )}
+          <AiPanel mode="explanation" scanId={data.scan_id} findingId={data.id} canGenerate={canEdit(user)} />
         </div>
       </div>
     </>

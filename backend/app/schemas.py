@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, 
 from app.models import (
     Confidence,
     FindingStatus,
+    InsightKind,
     LinkResult,
     Role,
     ScanStatus,
@@ -355,3 +356,23 @@ class OverviewOut(BaseModel):
     findings: OverviewFindings
     tests: OverviewTests
     recent_scans: list[ScanOut]
+
+
+# ---------------------------------------------------------------- AI insights (Phase 7)
+
+
+class AiStatus(BaseModel):
+    enabled: bool
+    model: str | None  # shown so people know which AI wrote an answer; never the key
+
+
+class AiInsightOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    scan_id: uuid.UUID
+    finding_id: uuid.UUID | None
+    kind: InsightKind
+    content: str
+    model: str
+    created_at: datetime

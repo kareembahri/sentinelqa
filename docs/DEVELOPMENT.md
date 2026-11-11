@@ -132,6 +132,25 @@ Open **http://localhost:5173** and log in with your SentinelQA account.
 - Type check: `docker compose run --rm frontend npm run typecheck`
 - The dashboard only talks to `/api` on its own address; Vite forwards that to the API container, so the session and CSRF cookies work exactly as in /docs.
 
+## AI explanations (Phase 7, optional)
+
+AI is **off** unless `LLM_API_KEY` is set in `.env`. While it is off, the dashboard shows the
+"Explain with AI" and "Summarize with AI" boxes with a greyed-out "Not switched on yet" button,
+and the API answers 503 to any request to generate.
+
+To switch it on:
+1. Create an API key at https://console.anthropic.com (this is a paid service; each answer costs a few cents).
+2. Put it in `.env`: `LLM_API_KEY=...` (never commit it; `.env` is git-ignored).
+3. Run `docker compose up -d api` so the API restarts with the key.
+
+Safety rules (each covered by tests in `backend/tests/api/test_ai.py`):
+- Answers are saved in their own table (`ai_insights`) and always labelled "AI-generated · not checked by a person".
+- The AI can never change a finding, a verdict or a test result.
+- Only data SentinelQA already stored is sent, after cookies, tokens, passwords and Authorization headers are removed.
+- Text from scanned websites is marked as untrusted data, so instructions hidden in a web page are not followed.
+- Asking needs the tester role, is limited to 10 requests per minute, and is written to the activity log.
+- The key stays in the API container; it is never sent to the browser or returned by any endpoint.
+
 ## Everyday commands
 
 | Task | Command |
@@ -204,4 +223,6 @@ docker compose run --rm api pip freeze | Out-File -Encoding utf8 backend/require
 | Dashboard says "Cannot reach the SentinelQA API" | The API container is down: `docker compose ps`, then `docker compose up -d`. |
 | `npm error` in `docker compose logs frontend` | Usually a download problem. Check your internet, then `docker compose restart frontend`. |
 | The dashboard ignores a new API feature, or the API behaves like before your change | The API and worker load the backend code only when they start. After changing files in `backend/`, run `docker compose restart api worker`. |
+| AI button says "Not switched on yet" after adding a key | Run `docker compose up -d api` (a restart alone does not re-read `.env`). |
+| AI answer fails with "refused the API key" | The key in `.env` is wrong or was revoked. Create a new one and run `docker compose up -d api`. |
 | `FAILED to resolve 'db'` | The command was run outside Compose. Use `docker compose run --rm api ...` so the container joins the project network. |

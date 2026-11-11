@@ -137,3 +137,18 @@ export const ROLES: Role[] = ["viewer", "tester", "admin"];
 export function isAdmin(user: User | null): boolean {
   return user?.role === "admin";
 }
+
+export interface AiStatus {
+  enabled: boolean;
+  model: string | null;
+}
+
+export interface AiInsight {
+  id: string;
+  scan_id: string;
+  finding_id: string | null;
+  kind: "summary" | "explanation" | "root_cause" | "remediation" | "draft_tests" | "missing_scenarios";
+  content: string;
+  model: string;
+  created_at: string;
+}

@@ -5,6 +5,7 @@ import { ApiError, apiRequest } from "../api/client";
 import { ACTIVE_STATUSES, canEdit, SEVERITIES, type Scan, type ScanDetail, type Target } from "../api/types";
 import { useApi } from "../api/useApi";
 import { useAuth } from "../auth/AuthContext";
+import { AiPanel } from "../components/AiPanel";
 import { Card, ErrorBox, FINDING_STATUS_LABELS, PageHeader, ProgressBar, secondaryButtonClass, SeverityBadge, Spinner, StatusBadge } from "../components/ui";
 import { formatDateTime, formatDuration, SCAN_TYPE_LABELS } from "../lib/format";
 
@@ -150,6 +151,13 @@ export function ScanDetailPage() {
             </div>
           </Card>
         )}
+
+        <AiPanel
+          mode="summary"
+          scanId={data.id}
+          canGenerate={canEdit(user)}
+          unavailableReason={data.status === "completed" ? undefined : "Available when the scan has completed."}
+        />
 
         <Card title="Settings used">
           <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">

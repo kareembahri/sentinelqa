@@ -36,8 +36,11 @@ export function fakeApi(routes: Record<string, Reply>) {
     };
     calls.push(call);
     const key = `${call.method} ${call.path}`;
-    if (!(key in routes)) return json({ detail: `No fake route for ${key}` }, 404);
-    const reply = routes[key];
+    // Pages ask whether AI is on; unless a test says otherwise, it is off with no earlier answers.
+    const defaults: Record<string, Reply> = { "GET /ai/status": { enabled: false, model: null } };
+    if (!(key in routes) && call.path.startsWith("/ai/insights")) return json([]);
+    if (!(key in routes) && !(key in defaults)) return json({ detail: `No fake route for ${key}` }, 404);
+    const reply = key in routes ? routes[key] : defaults[key];
     if (reply instanceof Response) return reply.clone();
     return typeof reply === "function" ? (reply as (c: Call) => Response)(call) : json(reply);
   });

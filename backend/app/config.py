@@ -39,6 +39,17 @@ class Settings(BaseSettings):
     zap_url: str = ""
     zap_api_key: SecretStr = SecretStr("")
 
+    # AI explanations (Phase 7, optional). Empty key = AI switched off: the buttons are
+    # shown as "not switched on" and the endpoints answer 503. The key stays on the server.
+    llm_api_key: SecretStr = SecretStr("")
+    llm_model: str = "claude-sonnet-5-5"
+    llm_base_url: str = "https://api.anthropic.com"
+    llm_timeout_s: float = Field(default=60, ge=5, le=180)
+
+    @property
+    def ai_enabled(self) -> bool:
+        return bool(self.llm_api_key.get_secret_value().strip())
+
     @field_validator("secret_key")
     @classmethod
     def _secret_key_long_enough(cls, value: SecretStr) -> SecretStr:
