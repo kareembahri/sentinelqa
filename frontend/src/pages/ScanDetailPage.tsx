@@ -6,6 +6,7 @@ import { ACTIVE_STATUSES, canEdit, SEVERITIES, type Scan, type ScanDetail, type 
 import { useApi } from "../api/useApi";
 import { useAuth } from "../auth/AuthContext";
 import { AiPanel } from "../components/AiPanel";
+import { ReportButtons } from "../components/ReportButtons";
 import { Card, ErrorBox, FINDING_STATUS_LABELS, PageHeader, ProgressBar, secondaryButtonClass, SeverityBadge, Spinner, StatusBadge } from "../components/ui";
 import { formatDateTime, formatDuration, SCAN_TYPE_LABELS } from "../lib/format";
 
@@ -95,6 +96,16 @@ export function ScanDetailPage() {
           </dl>
           {data.error_message && <div className="mt-4"><ErrorBox message={data.error_message} /></div>}
         </Card>
+
+        {data.status === "completed" && (
+          <Card title="Report">
+            <p className="mb-3 text-sm text-slate-600">
+              Download this scan's results: findings with proof and fixes, test results, and what was checked.
+              Confirmed and suspected findings are kept in separate sections. Cookies and tokens are removed from the proof.
+            </p>
+            <ReportButtons path={`/reports/scans/${data.id}`} />
+          </Card>
+        )}
 
         {data.notes && data.notes.length > 0 && (
           <Card title="What happened">

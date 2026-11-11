@@ -73,3 +73,20 @@ it("refuses the activity log to non-admins without calling the API", async () =>
   expect(await screen.findByText("Only admins can read the activity log.")).toBeInTheDocument();
   expect(calls.some((c) => c.path.startsWith("/audit"))).toBe(false);
 });
+
+it("saves the name shown on reports", async () => {
+  const { calls } = fakeApi({
+    "GET /auth/me": USER,
+    "GET /auth/csrf": { csrf_token: "tok" },
+    "PATCH /auth/me": { ...USER, display_name: "Kareem Bahri" },
+  });
+  renderApp(<SettingsPage />);
+  const user = userEvent.setup();
+  const input = await screen.findByLabelText("Your name (shown on reports)");
+  await user.type(input, "  Kareem Bahri ");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText("Saved.")).toBeInTheDocument();
+  expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ display_name: "Kareem Bahri" });
+  expect(input).toHaveValue("Kareem Bahri");
+  expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+});

@@ -4,7 +4,7 @@
 Python · FastAPI · PostgreSQL · Playwright · Pytest · OWASP ZAP · React · Docker
 
 > 🚧 **Work in progress.** Built phase by phase; see the [roadmap](docs/ROADMAP.md).
-> Current status: **Phase 7: optional AI explanations (built and tested; switched on by adding an API key)**.
+> Current status: **Phase 8: reports (PDF, HTML, JSON) for one scan or a whole target**.
 
 SentinelQA runs automated functional tests and security checks against web applications you are **authorized** to test, and produces evidence-backed reports. Security findings are classified as *confirmed*, *suspected* or *informational*. Scanner alerts are never reported as confirmed vulnerabilities without verification.
 

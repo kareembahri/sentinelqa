@@ -8,7 +8,7 @@ from sqlalchemy import select
 from app.audit import client_ip, record
 from app.config import Settings, get_settings
 from app.models import User, ensure_utc
-from app.schemas import CsrfOut, LoginRequest, UserOut
+from app.schemas import CsrfOut, LoginRequest, ProfileUpdate, UserOut
 from app.security.deps import CSRF_DOC, CurrentUser, DbSession
 from app.security.passwords import DUMMY_HASH, hash_password, needs_rehash, verify_password
 from app.security.rate_limit import LOGIN_LIMIT, limiter
@@ -139,4 +139,18 @@ def logout(request: Request, user: CurrentUser, db: DbSession) -> Response:
 
 @router.get("/me", response_model=UserOut)
 def me(user: CurrentUser) -> User:
+    return user
+
+
+@router.patch("/me", response_model=UserOut, dependencies=[CSRF_DOC])
+def update_profile(request: Request, payload: ProfileUpdate, user: CurrentUser, db: DbSession) -> User:
+    """Change your own display name (shown on reports). Role and email cannot be changed here."""
+    new_name = payload.display_name or None
+    if new_name != user.display_name:
+        record(
+            db, "user.profile_updated", user_id=user.id, object_type="user", object_id=str(user.id),
+            ip=client_ip(request), details={"display_name": {"from": user.display_name, "to": new_name}},
+        )
+        user.display_name = new_name
+        db.commit()
     return user

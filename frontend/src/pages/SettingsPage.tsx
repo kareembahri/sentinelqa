@@ -143,6 +143,46 @@ function UsersCard({ me }: { me: User }) {
   );
 }
 
+function NameForm({ user }: { user: User }) {
+  const { setUser } = useAuth();
+  const [name, setName] = useState(user.display_name ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const unchanged = name.trim() === (user.display_name ?? "");
+
+  const onSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    setSaved(false);
+    try {
+      const updated = await apiRequest<User>("/auth/me", { method: "PATCH", body: { display_name: name.trim() } });
+      setUser(updated);
+      setName(updated.display_name ?? "");
+      setSaved(true);
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "Could not save your name.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={onSubmit} className="mt-4 border-t border-slate-100 pt-4">
+      <label htmlFor="display-name" className={labelClass}>Your name (shown on reports)</label>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <input id="display-name" maxLength={100} value={name} onChange={(e) => { setName(e.target.value); setSaved(false); }}
+          placeholder="For example: Kareem Bahri" className={inputClass} />
+        <button type="submit" disabled={busy || unchanged} className={buttonClass}>{busy ? "Saving…" : "Save"}</button>
+      </div>
+      <p className="mt-1 text-xs text-slate-500">Reports show this name instead of your email. Leave it empty to show "a SentinelQA user".</p>
+      {error && <div className="mt-2"><ErrorBox message={error} /></div>}
+      {saved && <p role="status" className="mt-2 text-sm text-emerald-700">Saved.</p>}
+    </form>
+  );
+}
+
 export function SettingsPage() {
   const { user } = useAuth();
   if (!user) return null;
@@ -157,6 +197,7 @@ export function SettingsPage() {
             <div><dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Member since</dt><dd className="mt-1 text-sm">{formatDateTime(user.created_at)}</dd></div>
           </dl>
           <p className="mt-4 text-sm text-slate-600">{ROLE_HELP[user.role]}</p>
+          <NameForm user={user} />
           <p className="mt-2 text-xs text-slate-500">Sessions end after 60 minutes (the default) or when you log out. Changing your password is not available in the dashboard yet.</p>
         </Card>
         {isAdmin(user) && <UsersCard me={user} />}

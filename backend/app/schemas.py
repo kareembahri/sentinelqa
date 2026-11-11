@@ -56,6 +56,12 @@ class UserCreate(StrictModel):
     role: Role = Role.VIEWER
 
 
+class ProfileUpdate(StrictModel):
+    """Your own profile. An empty name removes it."""
+
+    display_name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] | None = None
+
+
 class UserUpdate(StrictModel):
     role: Role | None = None
     is_active: bool | None = None
@@ -67,6 +73,7 @@ class UserOut(BaseModel):
 
     id: uuid.UUID
     email: str
+    display_name: str | None = None
     role: Role
     is_active: bool
     locked_until: datetime | None

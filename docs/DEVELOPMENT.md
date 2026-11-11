@@ -151,6 +151,21 @@ Safety rules (each covered by tests in `backend/tests/api/test_ai.py`):
 - Asking needs the tester role, is limited to 10 requests per minute, and is written to the activity log.
 - The key stays in the API container; it is never sent to the browser or returned by any endpoint.
 
+## Reports (Phase 8)
+
+- **One scan:** open a completed scan in the dashboard → **Report** → PDF, HTML or JSON.
+- **Everything about a site:** **Targets** page → **Full report (latest scans)**. It combines the latest completed crawl, browser-test run and security scan of that target.
+- API: `GET /api/reports/scans/{id}?format=pdf|html|json`, `GET /api/reports/targets/{id}?format=...`. Login required; every download is written to the activity log.
+
+What a report contains: target and scan settings, dates, a plain-language summary computed from the numbers, findings by severity, separate sections for **confirmed**, **suspected**, **informational** and **dismissed** findings (with proof, reproduction steps and fixes), browser test results, crawl problems, any AI summary (clearly labelled) and the limitations of automated testing.
+
+Safety: cookies, tokens, passwords and authorization headers are removed from the proof; everything from scanned websites is escaped (shown as text, never run); the PDF is printed by the built-in Chromium with JavaScript off and no network access.
+
+**JSON format:** every JSON report follows `backend/report.schema.json` (also served at `GET /api/reports/schema`). After changing `app/reports/model.py`, regenerate it:
+```
+docker compose run --rm api python -m app.reports.schema report.schema.json
+```
+
 ## Everyday commands
 
 | Task | Command |
@@ -225,4 +240,6 @@ docker compose run --rm api pip freeze | Out-File -Encoding utf8 backend/require
 | The dashboard ignores a new API feature, or the API behaves like before your change | The API and worker load the backend code only when they start. After changing files in `backend/`, run `docker compose restart api worker`. |
 | AI button says "Not switched on yet" after adding a key | Run `docker compose up -d api` (a restart alone does not re-read `.env`). |
 | AI answer fails with "refused the API key" | The key in `.env` is wrong or was revoked. Create a new one and run `docker compose up -d api`. |
+| PDF download says "The PDF could not be created" | Download the HTML report instead, and check `docker compose logs api`. Rebuilding the API image (`docker compose up -d --build api`) reinstalls the browser. |
+| Test fails: "The report model changed. Regenerate" | Run `docker compose run --rm api python -m app.reports.schema report.schema.json`. |
 | `FAILED to resolve 'db'` | The command was run outside Compose. Use `docker compose run --rm api ...` so the container joins the project network. |

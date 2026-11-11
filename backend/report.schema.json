@@ -1,0 +1,681 @@
+{
+  "$defs": {
+    "ReportAiSummary": {
+      "properties": {
+        "ai_generated": {
+          "const": true,
+          "default": true,
+          "title": "Ai Generated",
+          "type": "boolean"
+        },
+        "content": {
+          "title": "Content",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "label": {
+          "default": "AI-generated \u00b7 not checked by a person",
+          "title": "Label",
+          "type": "string"
+        },
+        "model": {
+          "title": "Model",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "created_at",
+        "content"
+      ],
+      "title": "ReportAiSummary",
+      "type": "object"
+    },
+    "ReportCrawl": {
+      "properties": {
+        "accessibility_issues": {
+          "title": "Accessibility Issues",
+          "type": "integer"
+        },
+        "avg_response_ms": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Avg Response Ms"
+        },
+        "error_pages": {
+          "title": "Error Pages",
+          "type": "integer"
+        },
+        "pages": {
+          "title": "Pages",
+          "type": "integer"
+        },
+        "problem_links": {
+          "items": {
+            "$ref": "#/$defs/ReportLink"
+          },
+          "title": "Problem Links",
+          "type": "array"
+        }
+      },
+      "required": [
+        "pages",
+        "error_pages",
+        "avg_response_ms",
+        "accessibility_issues",
+        "problem_links"
+      ],
+      "title": "ReportCrawl",
+      "type": "object"
+    },
+    "ReportFinding": {
+      "properties": {
+        "category": {
+          "title": "Category",
+          "type": "string"
+        },
+        "confidence": {
+          "title": "Confidence",
+          "type": "string"
+        },
+        "cwe": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cwe"
+        },
+        "evidence": {
+          "additionalProperties": true,
+          "description": "Proof stored by the tool; cookies, tokens and passwords removed",
+          "title": "Evidence",
+          "type": "object"
+        },
+        "found_by": {
+          "title": "Found By",
+          "type": "string"
+        },
+        "owasp_category": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Owasp Category"
+        },
+        "parameter": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Parameter"
+        },
+        "remediation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Remediation"
+        },
+        "reproduction_steps": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reproduction Steps"
+        },
+        "severity": {
+          "enum": [
+            "critical",
+            "high",
+            "medium",
+            "low",
+            "info"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "confirmed",
+            "suspected",
+            "informational",
+            "false_positive"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Url"
+        },
+        "verification_guidance": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Verification Guidance"
+        },
+        "verified_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Verified At"
+        }
+      },
+      "required": [
+        "title",
+        "severity",
+        "status",
+        "confidence",
+        "found_by",
+        "category",
+        "url",
+        "parameter",
+        "cwe",
+        "owasp_category",
+        "evidence",
+        "reproduction_steps",
+        "remediation",
+        "verification_guidance",
+        "verified_at"
+      ],
+      "title": "ReportFinding",
+      "type": "object"
+    },
+    "ReportFindings": {
+      "properties": {
+        "confirmed": {
+          "items": {
+            "$ref": "#/$defs/ReportFinding"
+          },
+          "title": "Confirmed",
+          "type": "array"
+        },
+        "false_positive": {
+          "items": {
+            "$ref": "#/$defs/ReportFinding"
+          },
+          "title": "False Positive",
+          "type": "array"
+        },
+        "informational": {
+          "items": {
+            "$ref": "#/$defs/ReportFinding"
+          },
+          "title": "Informational",
+          "type": "array"
+        },
+        "suspected": {
+          "items": {
+            "$ref": "#/$defs/ReportFinding"
+          },
+          "title": "Suspected",
+          "type": "array"
+        }
+      },
+      "required": [
+        "confirmed",
+        "suspected",
+        "informational",
+        "false_positive"
+      ],
+      "title": "ReportFindings",
+      "type": "object"
+    },
+    "ReportLink": {
+      "properties": {
+        "detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Detail"
+        },
+        "result": {
+          "title": "Result",
+          "type": "string"
+        },
+        "source_url": {
+          "title": "Source Url",
+          "type": "string"
+        },
+        "status_code": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Status Code"
+        },
+        "target_url": {
+          "title": "Target Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_url",
+        "target_url",
+        "status_code",
+        "result",
+        "detail"
+      ],
+      "title": "ReportLink",
+      "type": "object"
+    },
+    "ReportScan": {
+      "properties": {
+        "finished_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Finished At"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "settings": {
+          "additionalProperties": true,
+          "title": "Settings",
+          "type": "object"
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Started At"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "status",
+        "started_at",
+        "finished_at",
+        "settings",
+        "notes"
+      ],
+      "title": "ReportScan",
+      "type": "object"
+    },
+    "ReportSummary": {
+      "properties": {
+        "findings_by_severity": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "description": "Excludes false positives",
+          "title": "Findings By Severity",
+          "type": "object"
+        },
+        "findings_by_status": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Findings By Status",
+          "type": "object"
+        },
+        "highlights": {
+          "description": "Plain-language summary written by SentinelQA from the numbers (not AI)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Highlights",
+          "type": "array"
+        },
+        "pages_crawled": {
+          "title": "Pages Crawled",
+          "type": "integer"
+        },
+        "pass_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Pass Rate"
+        },
+        "problem_links": {
+          "title": "Problem Links",
+          "type": "integer"
+        },
+        "tests_passed": {
+          "title": "Tests Passed",
+          "type": "integer"
+        },
+        "tests_total": {
+          "title": "Tests Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "findings_by_severity",
+        "findings_by_status",
+        "tests_passed",
+        "tests_total",
+        "pass_rate",
+        "pages_crawled",
+        "problem_links",
+        "highlights"
+      ],
+      "title": "ReportSummary",
+      "type": "object"
+    },
+    "ReportTarget": {
+      "properties": {
+        "base_url": {
+          "title": "Base Url",
+          "type": "string"
+        },
+        "is_lab": {
+          "title": "Is Lab",
+          "type": "boolean"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "base_url",
+        "is_lab"
+      ],
+      "title": "ReportTarget",
+      "type": "object"
+    },
+    "ReportTest": {
+      "properties": {
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "duration_ms": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Duration Ms"
+        },
+        "failure_message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Failure Message"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "module": {
+          "title": "Module",
+          "type": "string"
+        },
+        "outcome": {
+          "enum": [
+            "passed",
+            "failed",
+            "skipped",
+            "error"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        }
+      },
+      "required": [
+        "description",
+        "module",
+        "kind",
+        "outcome",
+        "duration_ms",
+        "failure_message"
+      ],
+      "title": "ReportTest",
+      "type": "object"
+    },
+    "ReportTests": {
+      "properties": {
+        "error": {
+          "title": "Error",
+          "type": "integer"
+        },
+        "failed": {
+          "title": "Failed",
+          "type": "integer"
+        },
+        "pass_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "passed / (passed + failed + error); null when nothing ran",
+          "title": "Pass Rate"
+        },
+        "passed": {
+          "title": "Passed",
+          "type": "integer"
+        },
+        "results": {
+          "items": {
+            "$ref": "#/$defs/ReportTest"
+          },
+          "title": "Results",
+          "type": "array"
+        },
+        "skipped": {
+          "title": "Skipped",
+          "type": "integer"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "passed",
+        "failed",
+        "skipped",
+        "error",
+        "pass_rate",
+        "results"
+      ],
+      "title": "ReportTests",
+      "type": "object"
+    }
+  },
+  "$id": "https://github.com/kareembahri/sentinelqa/backend/report.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "ai_summaries": {
+      "items": {
+        "$ref": "#/$defs/ReportAiSummary"
+      },
+      "title": "Ai Summaries",
+      "type": "array"
+    },
+    "crawl": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ReportCrawl"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "findings": {
+      "$ref": "#/$defs/ReportFindings"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "generated_by": {
+      "title": "Generated By",
+      "type": "string"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    },
+    "scans": {
+      "items": {
+        "$ref": "#/$defs/ReportScan"
+      },
+      "title": "Scans",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "summary": {
+      "$ref": "#/$defs/ReportSummary"
+    },
+    "target": {
+      "$ref": "#/$defs/ReportTarget"
+    },
+    "tests": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ReportTests"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "tool": {
+      "title": "Tool",
+      "type": "string"
+    }
+  },
+  "required": [
+    "title",
+    "generated_at",
+    "generated_by",
+    "tool",
+    "target",
+    "scans",
+    "summary",
+    "findings",
+    "tests",
+    "crawl",
+    "ai_summaries",
+    "limitations"
+  ],
+  "title": "Report",
+  "type": "object"
+}

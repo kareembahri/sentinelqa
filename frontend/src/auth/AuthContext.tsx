@@ -9,6 +9,7 @@ interface AuthValue {
   sessionExpired: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  setUser: (user: User) => void;
 }
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -51,7 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, sessionExpired, login, logout }),
+    () => ({ user, loading, sessionExpired, login, logout, setUser }),
     [user, loading, sessionExpired, login, logout],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

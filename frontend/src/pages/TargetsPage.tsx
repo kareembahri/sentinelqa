@@ -4,6 +4,7 @@ import { ApiError, apiRequest } from "../api/client";
 import { canEdit, type Target } from "../api/types";
 import { useApi } from "../api/useApi";
 import { useAuth } from "../auth/AuthContext";
+import { ReportButtons } from "../components/ReportButtons";
 import { buttonClass, Card, EmptyState, ErrorBox, inputClass, labelClass, PageHeader, secondaryButtonClass, Spinner } from "../components/ui";
 import { formatDateTime } from "../lib/format";
 
@@ -85,6 +86,7 @@ export function TargetsPage() {
                 <th scope="col" className="px-4 py-3">Address</th>
                 <th scope="col" className="px-4 py-3">Type</th>
                 <th scope="col" className="px-4 py-3">Added</th>
+                <th scope="col" className="px-4 py-3">Full report (latest scans)</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -100,6 +102,7 @@ export function TargetsPage() {
                     )}
                   </td>
                   <td className="px-4 py-3 text-slate-500">{formatDateTime(target.created_at)}</td>
+                  <td className="px-4 py-3"><ReportButtons path={`/reports/targets/${target.id}`} compact /></td>
                 </tr>
               ))}
             </tbody>

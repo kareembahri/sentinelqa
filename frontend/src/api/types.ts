@@ -9,6 +9,7 @@ export type FindingStatus = "suspected" | "confirmed" | "informational" | "false
 export interface User {
   id: string;
   email: string;
+  display_name?: string | null;
   role: Role;
   is_active: boolean;
   locked_until: string | null;

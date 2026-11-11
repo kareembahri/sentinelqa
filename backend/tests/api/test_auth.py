@@ -223,3 +223,33 @@ def test_deactivating_a_user_ends_their_session_immediately(
     )
     assert response.status_code == 200
     assert client.get("/api/auth/me").status_code == 401
+
+
+def test_users_set_their_own_display_name(
+    client: TestClient, login_as: Callable[[Role], User], csrf: Csrf, db_session: Session
+) -> None:
+    user = login_as(Role.VIEWER)
+    response = client.patch("/api/auth/me", json={"display_name": "  Kareem Bahri "}, headers=csrf(client))
+    assert response.status_code == 200, response.text
+    assert response.json()["display_name"] == "Kareem Bahri"
+    assert client.get("/api/auth/me").json()["display_name"] == "Kareem Bahri"
+    audit = db_session.scalars(select(AuditLog).where(AuditLog.action == "user.profile_updated")).one()
+    assert audit.user_id == user.id
+
+    cleared = client.patch("/api/auth/me", json={"display_name": ""}, headers=csrf(client))
+    assert cleared.json()["display_name"] is None
+
+
+def test_profile_update_cannot_change_role_or_email(
+    client: TestClient, login_as: Callable[[Role], User], csrf: Csrf
+) -> None:
+    login_as(Role.VIEWER)
+    for body in ({"role": "admin"}, {"email": "x@y.io"}, {"display_name": "x" * 101}):
+        assert client.patch("/api/auth/me", json=body, headers=csrf(client)).status_code == 422
+    assert client.get("/api/auth/me").json()["role"] == "viewer"
+
+
+def test_profile_update_needs_login_and_csrf(client: TestClient, login_as: Callable[[Role], User]) -> None:
+    assert client.patch("/api/auth/me", json={"display_name": "A"}).status_code in (401, 403)
+    login_as(Role.VIEWER)
+    assert client.patch("/api/auth/me", json={"display_name": "A"}).status_code == 403
