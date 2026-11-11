@@ -43,7 +43,7 @@ from app.schemas import CrawlOptions, QaOptions, SecurityOptions
 from app.security.target_guard import TargetValidationError, validate_target
 from worker.qa.junit import ParsedCase
 from worker.qa.runner import STATE_CHANGING_PROFILES, QaRunRequest, QaRunResult, run_suites
-from worker.scanner.crawler import CrawlLimits, Crawler, PageRecord
+from worker.scanner.crawler import Crawler, CrawlLimits, PageRecord
 from worker.scanner.fetcher import Fetcher, FetchError
 from worker.scanner.scope import Scope
 from worker.security.active import ActiveScanPlan, ZapApi, ZapUnavailable, run_active_scan
@@ -156,7 +156,9 @@ def run_scan_job(
         db.commit()
         return
     target = db.get(Target, scan.target_id)
-    assert target is not None  # the foreign key guarantees it
+    if target is None:  # the foreign key prevents this; fail the scan cleanly if it ever happens
+        _fail(db, scan, job, "The target of this scan no longer exists.")
+        return
 
     scan.status = ScanStatus.RUNNING
     scan.started_at = _now()

@@ -1,9 +1,8 @@
 """Login: positive, negative and boundary tests."""
 
 import pytest
-from playwright.sync_api import BrowserContext, Page, expect
-
 from pages import Account, LoginPage, NavBar, logged_in, register_via_api, unique_email
+from playwright.sync_api import BrowserContext, Page, expect
 
 
 @pytest.mark.kind("positive")

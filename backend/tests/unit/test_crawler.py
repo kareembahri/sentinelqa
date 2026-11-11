@@ -3,7 +3,7 @@
 import pytest
 
 from tests.fakes import BASE, FakeFetcher, FakePage, html, juice_like_site, redirect
-from worker.scanner.crawler import CrawlLimits, Crawler, CrawlResult, PageRecord
+from worker.scanner.crawler import Crawler, CrawlLimits, CrawlResult, PageRecord
 from worker.scanner.scope import Scope
 
 FAST = CrawlLimits(delay_ms=0)

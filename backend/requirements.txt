@@ -1,19 +1,21 @@
 # Runtime dependencies for the SentinelQA API.
 # Top-level packages are pinned to exact versions. A full lockfile of every
 # transitive dependency is generated from the built image (see docs/DEVELOPMENT.md).
-fastapi==0.115.12
+fastapi==0.162.4
+# Pinned on its own because security fixes arrive in Starlette (Phase 9: pip-audit).
+starlette==1.10.0
 uvicorn[standard]==0.34.2
-pydantic==2.11.4
+pydantic==2.14.3
 pydantic-settings==2.9.1
 email-validator==2.2.0
 SQLAlchemy==2.0.40
 alembic==1.15.2
 psycopg[binary]==3.2.6
 argon2-cffi==23.1.0
-PyJWT==2.10.1
+PyJWT==2.15.1
 slowapi==0.1.9
 httpx==0.28.1
 # Phase 4: browser automation. The worker runs the QA suites with pytest, so
 # pytest is a runtime dependency now, not only a development tool.
 playwright==1.52.0
-pytest==8.3.5
+pytest==9.2.0

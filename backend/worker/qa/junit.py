@@ -7,7 +7,10 @@ and still produce reports other tools can read.
 
 import json
 import re
-import xml.etree.ElementTree as ET
+
+# The XML file is written by our own pytest run inside the worker, not by the target website,
+# and Python 3.12 with expat 2.6 refuses entity-expansion attacks. defusedxml is not needed here.
+import xml.etree.ElementTree as ET  # nosec B405
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -44,7 +47,8 @@ def _properties(testcase: ET.Element) -> dict[str, str]:
 
 def parse_junit(path: Path) -> list[ParsedCase]:
     try:
-        root = ET.parse(path).getroot()
+        # Trusted file written by our own pytest run (see the comment at the imports).
+        root = ET.parse(path).getroot()  # nosec B314  # noqa: S314
     except (OSError, ET.ParseError) as exc:
         raise JUnitError(f"Could not read the test report: {exc.__class__.__name__}") from exc
 

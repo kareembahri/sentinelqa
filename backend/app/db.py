@@ -29,7 +29,8 @@ def get_engine() -> Engine:
 def get_db() -> Iterator[Session]:
     """FastAPI dependency: one session per request, always closed afterwards."""
     get_engine()
-    assert _session_factory is not None
+    if _session_factory is None:  # get_engine() always sets it; this guards against misuse
+        raise RuntimeError("Database is not configured")
     session = _session_factory()
     try:
         yield session

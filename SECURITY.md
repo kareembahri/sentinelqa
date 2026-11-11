@@ -1,0 +1,64 @@
+# Security policy
+
+SentinelQA is a security testing tool, so it is held to a higher standard than a
+normal web app: it must never become the easiest way into the systems it tests.
+
+## Reporting a vulnerability
+
+Please **do not open a public issue** for security problems.
+Use GitHub's private reporting instead: **Security → Report a vulnerability** on this
+repository. Include what you found, how to reproduce it, and what an attacker could do.
+You will get a reply within 7 days. Please give a reasonable time to fix the problem
+before publishing details.
+
+## Supported versions
+
+Only the latest version on the `main` branch receives fixes.
+
+## Using SentinelQA responsibly
+
+- Only scan websites you own or have **written permission** to test. Scanning other
+  sites can be illegal.
+- Active attack tests (OWASP ZAP) run only against **lab targets** listed in
+  `ALLOWED_PRIVATE_LAB_HOSTS`, such as the bundled OWASP Juice Shop.
+- SentinelQA is meant to run on your own computer or a private network. All ports are
+  bound to `127.0.0.1` by default. Before exposing it to a network, put it behind HTTPS
+  and set `COOKIE_SECURE=true`.
+
+## How SentinelQA protects itself
+
+| Area | Protection | Where it is tested |
+|---|---|---|
+| Logins | Argon2id password hashes; 5 failed logins lock an account for 15 minutes; 5 login attempts per minute per address | `tests/api/test_auth.py` |
+| Sessions | Signed token in an HttpOnly, SameSite=Strict cookie; logout and role changes invalidate every copy of the cookie | `tests/api/test_auth.py`, `tests/api/test_users_and_rbac.py` |
+| CSRF | Every change (POST/PATCH/PUT/DELETE) needs a signed token in a header that other sites cannot read | `tests/security/test_route_protection.py` |
+| Permissions | Three roles (viewer, tester, admin); **every** endpoint is listed with its required role and tested automatically | `tests/security/test_route_protection.py` |
+| Who can be scanned (SSRF) | Allowlist of hosts; every resolved IP address checked; cloud metadata and other dangerous ranges always blocked; checked again before every request and redirect | `tests/security/test_target_guard.py`, `tests/unit/test_crawler.py` |
+| Active attacks | Only on lab targets; ZAP is on an internal Docker network without internet; ZAP runs in protect mode with a target-only scope | `tests/integration/test_worker_security.py`, `tests/unit/test_zap_active.py` |
+| Honest results | Scanner findings are never auto-confirmed; a person records a verdict, which is audited | `tests/api/test_findings.py` |
+| Data from scanned sites | Treated as untrusted: shown as text, never run (dashboard, reports); marked as untrusted data in AI prompts | `FindingDetailPage.test.tsx`, `tests/api/test_reports.py`, `tests/api/test_ai.py` |
+| Secrets | `.env` is never committed; cookies, tokens and passwords are removed from evidence before reports or AI; the AI key never reaches the browser | `tests/unit/test_redaction.py`, `tests/api/test_ai.py` |
+| Errors | Generic error messages with a request ID; details only in the server log | `tests/security/test_error_handling.py` |
+| HTTP headers | Strict Content-Security-Policy, `X-Frame-Options: DENY`, `nosniff`, `no-store` on API answers | `tests/security/test_error_handling.py` |
+| Audit trail | Logins, scans, verdicts, user changes, AI use and report downloads are logged with user and IP | several API tests |
+| Dependencies | `pip-audit`, `npm audit`, `bandit`, `ruff` and `mypy` run on every change | `backend/scripts/check.sh`, CI |
+
+The full list of threats and how each is handled is in [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
+
+## Dependency findings we accept (for now)
+
+Checked with `pip-audit` and `npm audit` on 12 Nov 2026. All backend findings were fixed by
+upgrading (FastAPI 0.162.4, Starlette 1.10.0, PyJWT 2.15.1, pytest 9.2.0). These remain:
+
+| Package | Advisory | Why it is accepted | Plan |
+|---|---|---|---|
+| vitest 2.1.9, @vitest/mocker, tinypool | GHSA-82fw-gwwq-j7x9, GHSA-qxg6-89mg-rqv8, GHSA-5gmw-xhrv-c9v3 | Test runner only. It runs our own test files on a developer machine and is never part of the website. | Move to Vitest 5 together with Vite 7+ (breaking upgrade). |
+| esbuild (inside Vite 5) | GHSA-67mh-4wv8-2f99 | Affects esbuild's own dev server, which Vite does not use; the dev server is bound to 127.0.0.1. Not in the production build. | Same upgrade as above. |
+| react-router 6.30.6 | GHSA-wrjc-x8rr-h8h6, GHSA-337j-9hxr-rhxg | The open-redirect case is blocked in our code: after login SentinelQA only returns to internal paths (`safeInternalPath`, tested). The second advisory needs server-side rendering, which SentinelQA does not use. | Move to React Router 7. |
+
+## Known limitations
+
+- There is no password reset or two-factor login yet. Passwords are set by an admin.
+- The development setup serves plain HTTP on `127.0.0.1`. That is fine on one computer,
+  not on a network.
+- Automated scanning cannot prove a website is secure; reports say so explicitly.

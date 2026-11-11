@@ -8,7 +8,7 @@ import { RequireAuth } from "../auth/RequireAuth";
 import { fakeApi, json, ROUTER_FUTURE, USER } from "../test/helpers";
 import { LoginPage } from "./LoginPage";
 
-function renderLogin(start = "/login") {
+function renderLogin(start: string | { pathname: string; state: unknown } = "/login") {
   return render(
     <MemoryRouter initialEntries={[start]} future={ROUTER_FUTURE}>
       <AuthProvider>
@@ -79,5 +79,19 @@ it("explains the rate limit", async () => {
 it("skips the login page when the session cookie is still valid", async () => {
   fakeApi({ "GET /auth/me": USER });
   renderLogin("/login");
+  expect(await screen.findByText("Dashboard home")).toBeInTheDocument();
+});
+
+it("never sends the user to another website after login", async () => {
+  fakeApi({
+    "GET /auth/me": json({ detail: "Not authenticated" }, 401),
+    "GET /auth/csrf": { csrf_token: "tok" },
+    "POST /auth/login": USER,
+  });
+  renderLogin({ pathname: "/login", state: { from: "/\\evil.example" } });
+  const user = userEvent.setup();
+  await user.type(await screen.findByLabelText("Email"), "kareem@sentinelqa.io");
+  await user.type(screen.getByLabelText("Password"), "Correct-Horse-Battery-9");
+  await user.click(screen.getByRole("button", { name: "Log in" }));
   expect(await screen.findByText("Dashboard home")).toBeInTheDocument();
 });

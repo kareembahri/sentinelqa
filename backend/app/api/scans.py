@@ -92,14 +92,10 @@ def _summary(db: DbSession, scan_id: uuid.UUID) -> ScanSummary:
 
 
 def _finding_summary(db: DbSession, scan_id: uuid.UUID) -> FindingSummary:
-    by_severity = dict(
-        db.execute(
+    by_severity = {key: count for key, count in db.execute(
             select(Finding.severity, func.count()).where(Finding.scan_id == scan_id).group_by(Finding.severity)
-        ).all()
-    )
-    by_status = dict(
-        db.execute(select(Finding.status, func.count()).where(Finding.scan_id == scan_id).group_by(Finding.status)).all()
-    )
+        ).all()}
+    by_status = {key: count for key, count in db.execute(select(Finding.status, func.count()).where(Finding.scan_id == scan_id).group_by(Finding.status)).all()}
     return FindingSummary(
         total=sum(by_severity.values()),
         by_severity={level.value: by_severity.get(level, 0) for level in Severity},
@@ -108,11 +104,9 @@ def _finding_summary(db: DbSession, scan_id: uuid.UUID) -> FindingSummary:
 
 
 def _test_summary(db: DbSession, scan_id: uuid.UUID) -> TestSummary:
-    counts = dict(
-        db.execute(
+    counts = {key: count for key, count in db.execute(
             select(TestResult.outcome, func.count()).where(TestResult.scan_id == scan_id).group_by(TestResult.outcome)
-        ).all()
-    )
+        ).all()}
     return TestSummary(
         total=sum(counts.values()),
         passed=counts.get(TestOutcome.PASSED, 0),

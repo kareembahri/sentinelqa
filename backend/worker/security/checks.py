@@ -420,7 +420,7 @@ class PassiveChecks:
                     owasp_category=A05,
                 )
             )
-            found.extend(self._error_disclosure(entries[:MAX_LISTING_ENTRIES_PROBED]))
+            found.extend(self._error_disclosure([entry for entry in entries[:MAX_LISTING_ENTRIES_PROBED] if entry]))
         return found
 
     def error_disclosure(self) -> list[FindingDraft]:

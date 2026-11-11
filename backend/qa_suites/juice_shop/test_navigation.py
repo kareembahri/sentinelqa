@@ -3,9 +3,8 @@
 import re
 
 import pytest
-from playwright.sync_api import Page, expect
-
 from pages import heading
+from playwright.sync_api import Page, expect
 
 SCREENS = {
     "login": "Login",

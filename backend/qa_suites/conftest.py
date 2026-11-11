@@ -19,7 +19,6 @@ from typing import Any
 
 import pytest
 from playwright.sync_api import Browser, BrowserContext, ConsoleMessage, Page, Request, Response, Route, sync_playwright
-
 from settings import ARTIFACTS_DIR, BASE_URL, TARGET_URL, TIMEOUT_MS, same_origin
 
 if not TARGET_URL:

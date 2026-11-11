@@ -77,4 +77,4 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     # Values come from environment variables; pydantic validates them here.
-    return Settings()  # type: ignore[call-arg]
+    return Settings()

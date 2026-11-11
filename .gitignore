@@ -26,3 +26,8 @@ dist/
 .idea/
 Thumbs.db
 .DS_Store
+
+# Saved command output (test and check logs)
+*.log
+# Temporary file from checking library upgrades
+backend/upgrade-report.json

@@ -30,38 +30,32 @@ def _latest_completed(db: DbSession, scan_type: ScanType) -> list[uuid.UUID]:
 
 @router.get("/overview", response_model=OverviewOut)
 def overview(_: ViewerUser, db: DbSession) -> OverviewOut:
-    by_status = dict(db.execute(select(Scan.status, func.count()).group_by(Scan.status)).all())
-    by_type = dict(db.execute(select(Scan.type, func.count()).group_by(Scan.type)).all())
+    by_status = {key: count for key, count in db.execute(select(Scan.status, func.count()).group_by(Scan.status)).all()}
+    by_type = {key: count for key, count in db.execute(select(Scan.type, func.count()).group_by(Scan.type)).all()}
 
     security_scans = _latest_completed(db, ScanType.SECURITY)
     severity_counts: dict[object, int] = {}
     status_counts: dict[object, int] = {}
     if security_scans:
-        severity_counts = dict(
-            db.execute(
+        severity_counts = {key: count for key, count in db.execute(
                 select(Finding.severity, func.count())
                 .where(Finding.scan_id.in_(security_scans), Finding.status != FindingStatus.FALSE_POSITIVE)
                 .group_by(Finding.severity)
-            ).all()
-        )
-        status_counts = dict(
-            db.execute(
+            ).all()}
+        status_counts = {key: count for key, count in db.execute(
                 select(Finding.status, func.count())
                 .where(Finding.scan_id.in_(security_scans))
                 .group_by(Finding.status)
-            ).all()
-        )
+            ).all()}
 
     qa_scans = _latest_completed(db, ScanType.QA)
     outcomes: dict[object, int] = {}
     if qa_scans:
-        outcomes = dict(
-            db.execute(
+        outcomes = {key: count for key, count in db.execute(
                 select(TestResult.outcome, func.count())
                 .where(TestResult.scan_id.in_(qa_scans))
                 .group_by(TestResult.outcome)
-            ).all()
-        )
+            ).all()}
     passed = outcomes.get(TestOutcome.PASSED, 0)
     failed = outcomes.get(TestOutcome.FAILED, 0)
     errors = outcomes.get(TestOutcome.ERROR, 0)

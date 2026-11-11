@@ -11,8 +11,10 @@ shell, so nothing can be injected), the working directory is fixed, there is
 a hard time limit, and output goes to a log file instead of an unbounded pipe.
 """
 
+# subprocess is used only with a fixed argument list (see the rules above).
+import contextlib
 import os
-import subprocess
+import subprocess  # nosec B404
 import sys
 import time
 from collections.abc import Callable
@@ -92,10 +94,13 @@ def build_command(request: QaRunRequest, suites_dir: Path, junit_path: Path) -> 
     ]
 
 
+# Only a fallback HOME for the pytest child process; SentinelQA writes nothing there.
+FALLBACK_HOME = "/tmp"  # nosec B108  # noqa: S108
+
 def build_environment(request: QaRunRequest) -> dict[str, str]:
     env = {
         "PATH": os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin"),
-        "HOME": os.environ.get("HOME", "/tmp"),
+        "HOME": os.environ.get("HOME", FALLBACK_HOME),
         "LANG": "C.UTF-8",
         "PYTHONDONTWRITEBYTECODE": "1",
         "SQA_TARGET_URL": request.target_url,
@@ -135,7 +140,8 @@ def run_suites(
     deadline = clock() + request.max_duration_s
 
     with log_path.open("wb") as log:
-        process = subprocess.Popen(  # noqa: S603 - fixed argument list, no shell
+        # Fixed argument list, no shell, nothing from the target website in the command.
+        process = subprocess.Popen(  # nosec B603  # noqa: S603
             build_command(request, suites_dir, junit_path),
             cwd=suites_dir,
             env=build_environment(request),
@@ -151,10 +157,8 @@ def run_suites(
                 if clock() > deadline:
                     result.timed_out = True
                     break
-                try:
+                with contextlib.suppress(subprocess.TimeoutExpired):
                     process.wait(timeout=POLL_SECONDS)
-                except subprocess.TimeoutExpired:
-                    pass
         finally:
             if process.poll() is None:
                 process.terminate()

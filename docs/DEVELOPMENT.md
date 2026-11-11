@@ -166,6 +166,24 @@ Safety: cookies, tokens, passwords and authorization headers are removed from th
 docker compose run --rm api python -m app.reports.schema report.schema.json
 ```
 
+## Code checks (Phase 9)
+
+```
+docker compose run --rm api sh scripts/check.sh
+docker compose run --rm frontend npm audit
+```
+
+`check.sh` runs **ruff** (style and common bugs), **mypy** (types), **bandit** (security patterns) and
+**pip-audit** (known vulnerable libraries), and ends with `ALL CHECKS PASSED` or `SOME CHECKS FAILED`.
+Where a rule is switched off or a line is marked `# nosec` / `# noqa`, the reason is written next to it.
+Accepted `npm audit` findings are listed in `SECURITY.md`.
+
+After changing `requirements.txt`, rebuild and refresh the lockfile:
+```
+docker compose build api worker
+docker compose run --rm api pip freeze | Out-File -Encoding utf8 backend/requirements.lock
+```
+
 ## Everyday commands
 
 | Task | Command |

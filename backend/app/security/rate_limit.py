@@ -17,7 +17,8 @@ LOGIN_LIMIT = "5/minute"
 
 
 async def rate_limit_exceeded_handler(request: Request, exc: Exception) -> JSONResponse:
-    assert isinstance(exc, RateLimitExceeded)
+    if not isinstance(exc, RateLimitExceeded):  # only registered for this exception type
+        raise exc
     return JSONResponse(
         status_code=429,
         content={"detail": "Too many requests. Please wait a minute and try again."},

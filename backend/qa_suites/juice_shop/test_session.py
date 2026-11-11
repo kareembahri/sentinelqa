@@ -3,9 +3,8 @@
 from collections.abc import Callable
 
 import pytest
-from playwright.sync_api import BrowserContext, Page, expect
-
 from pages import Account, LoginPage, NavBar, logged_in, register_via_api
+from playwright.sync_api import BrowserContext, Page, expect
 
 
 def log_in(page: Page, context: BrowserContext, base_url: str) -> Account:

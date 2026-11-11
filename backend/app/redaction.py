@@ -43,7 +43,7 @@ def _secret_value(name: str, item: Any) -> Any:
         return redact_all(item)
     if isinstance(item, str) and "cookie" in name.lower():
         return _COOKIE_VALUE.sub(r"\1[removed]", item) if "=" in item else item  # a bare cookie name is kept
-    if isinstance(item, (str, int, float)) and not isinstance(item, bool):
+    if isinstance(item, str | int | float) and not isinstance(item, bool):
         return "[removed]"
     return item
 

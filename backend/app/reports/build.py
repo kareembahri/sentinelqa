@@ -82,8 +82,8 @@ def _text(value: str | None) -> str | None:
 def _finding(finding: Finding) -> ReportFinding:
     return ReportFinding(
         title=finding.title,
-        severity=finding.severity.value,  # type: ignore[arg-type]
-        status=finding.status.value,  # type: ignore[arg-type]
+        severity=finding.severity.value,
+        status=finding.status.value,
         confidence=finding.confidence.value,
         found_by="OWASP ZAP" if finding.source == "zap" else "SentinelQA passive checks",
         category=finding.category,
@@ -133,7 +133,7 @@ def _tests(db: Session, scan_ids: list[Any]) -> ReportTests | None:
                 description=case_.description,
                 module=case_.module,
                 kind=case_.kind.value,
-                outcome=result.outcome.value,  # type: ignore[arg-type]
+                outcome=result.outcome.value,
                 duration_ms=result.duration_ms,
                 failure_message=_text(result.failure_message),
             )
@@ -198,7 +198,7 @@ def build_report(db: Session, target: Target, scans: list[Scan], user: User) -> 
     tests = _tests(db, by_type[ScanType.QA])
     crawl = _crawl(db, by_type[ScanType.CRAWL])
 
-    severity = Counter(f.severity for group in (findings.confirmed, findings.suspected, findings.informational) for f in group)
+    severity: Counter[str] = Counter(f.severity for group in (findings.confirmed, findings.suspected, findings.informational) for f in group)
     insights = db.scalars(
         select(AIInsight)
         .where(AIInsight.scan_id.in_(scan_ids), AIInsight.kind == InsightKind.SUMMARY, AIInsight.finding_id.is_(None))

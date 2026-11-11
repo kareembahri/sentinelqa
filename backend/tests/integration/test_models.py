@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError, StatementError
 from sqlalchemy.orm import Session
 
 from app.models import (
+    Confidence,
     Finding,
     FindingStatus,
     Role,
@@ -14,7 +15,6 @@ from app.models import (
     ScanStatus,
     ScanType,
     Severity,
-    Confidence,
     Target,
     User,
 )

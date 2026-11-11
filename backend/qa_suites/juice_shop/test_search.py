@@ -3,9 +3,8 @@
 from typing import Any
 
 import pytest
-from playwright.sync_api import Page, expect
-
 from pages import SearchPage
+from playwright.sync_api import Page, expect
 
 
 @pytest.mark.kind("positive")

@@ -3,9 +3,8 @@
 import re
 
 import pytest
-from playwright.sync_api import BrowserContext, Page, expect
-
 from pages import PASSWORD, RegisterPage, register_via_api, unique_email
+from playwright.sync_api import BrowserContext, Page, expect
 
 LENGTH_RULE = re.compile(r"5\s*-\s*40", re.IGNORECASE)
 

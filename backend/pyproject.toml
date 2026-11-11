@@ -9,3 +9,46 @@ testpaths = ["tests"]
 pythonpath = ["."]
 # No cache folder inside the mounted project directory.
 addopts = "-p no:cacheprovider -ra"
+
+# ---------------------------------------------------------------- code checks (Phase 9)
+# Run all of them:  docker compose run --rm api sh scripts/check.sh
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+extend-exclude = ["alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "C4", "SIM"]
+ignore = [
+    "E501",  # long lines: readable messages and test data matter more than 120 columns
+    "B008",  # FastAPI declares parameters as Query(...) / Depends(...) in defaults by design
+    "SIM108",  # if/else blocks are often clearer than one-line ternaries for beginners
+    "C416",  # {key: count for key, count in rows} gives mypy exact types; dict(rows) does not
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S104", "S105", "S106", "S108", "S311"]  # asserts, fake passwords, test addresses and temp paths are normal in tests
+"qa_suites/**" = ["S101", "S105"]  # the Juice Shop suite registers a throwaway lab account with a fixed password
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "worker", "tests"]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+files = ["app", "worker"]
+exclude = ["alembic/versions"]
+check_untyped_defs = true
+disallow_untyped_defs = true
+no_implicit_optional = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+strict_equality = true
+
+[[tool.mypy.overrides]]
+module = ["slowapi.*", "argon2.*"]
+ignore_missing_imports = true
+
+[tool.bandit]
+exclude_dirs = ["tests", "qa_suites", "alembic"]

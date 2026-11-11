@@ -145,9 +145,9 @@ def _crawl_section(report: Report) -> str:
     ]
     if crawl.problem_links:
         rows = "".join(
-            f"<tr><td><code>{e(l.target_url)}</code></td><td>{e(l.result)}{' (' + e(l.status_code) + ')' if l.status_code else ''}</td>"
-            f"<td>{e(l.detail)}</td><td><code>{e(l.source_url)}</code></td></tr>"
-            for l in crawl.problem_links
+            f"<tr><td><code>{e(link.target_url)}</code></td><td>{e(link.result)}{' (' + e(link.status_code) + ')' if link.status_code else ''}</td>"
+            f"<td>{e(link.detail)}</td><td><code>{e(link.source_url)}</code></td></tr>"
+            for link in crawl.problem_links
         )
         out.append(f"<table><tr><th>Link</th><th>Problem</th><th>Detail</th><th>Found on</th></tr>{rows}</table>")
     else:

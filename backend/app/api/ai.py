@@ -142,9 +142,9 @@ def summarize_scan(request: Request, scan_id: uuid.UUID, actor: TesterUser, db: 
     findings = db.scalars(
         select(Finding).where(Finding.scan_id == scan.id).order_by(SEVERITY_RANK, Finding.title).limit(25)
     ).all()
-    by_severity = dict(db.execute(select(Finding.severity, func.count()).where(Finding.scan_id == scan.id).group_by(Finding.severity)).all())
-    by_status = dict(db.execute(select(Finding.status, func.count()).where(Finding.scan_id == scan.id).group_by(Finding.status)).all())
-    outcomes = dict(db.execute(select(TestResult.outcome, func.count()).where(TestResult.scan_id == scan.id).group_by(TestResult.outcome)).all())
+    by_severity = {key: count for key, count in db.execute(select(Finding.severity, func.count()).where(Finding.scan_id == scan.id).group_by(Finding.severity)).all()}
+    by_status = {key: count for key, count in db.execute(select(Finding.status, func.count()).where(Finding.scan_id == scan.id).group_by(Finding.status)).all()}
+    outcomes = {key: count for key, count in db.execute(select(TestResult.outcome, func.count()).where(TestResult.scan_id == scan.id).group_by(TestResult.outcome)).all()}
     failed = db.execute(
         select(TestCase.description, TestResult.failure_message)
         .join(TestCase, TestCase.id == TestResult.test_case_id)
