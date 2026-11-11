@@ -4,5 +4,13 @@
 
 body {
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  color: #0f172a;
+  @apply bg-slate-50 text-slate-900 antialiased;
+}
+
+/* Gentle movement only for people who have not asked their system to reduce motion. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

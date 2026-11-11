@@ -158,7 +158,28 @@ export function ScansPage() {
       {scans.error && <ErrorBox message={scans.error.message} onRetry={scans.reload} />}
       {scans.data && scans.data.length === 0 && <EmptyState title={statusFilter ? "No scans with this status." : "No scans yet."} />}
       {scans.data && scans.data.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+        <>
+        <ul className="space-y-3 md:hidden" aria-label="Scans">
+          {scans.data.map((scan) => (
+            <li key={scan.id}>
+              <Link to={`/scans/${scan.id}`} className="block rounded-xl border border-slate-200 bg-surface p-4 shadow-sm transition-shadow hover:shadow-md">
+                <div className="mb-2 flex items-start justify-between gap-3">
+                  <span className="font-medium text-slate-900">
+                    {SCAN_TYPE_LABELS[scan.type]}
+                    {scan.type === "security" && scan.config.active === true && <span className="ml-2 text-xs text-violet-700">active</span>}
+                  </span>
+                  <StatusBadge status={scan.status} />
+                </div>
+                <p className="mb-2 text-sm text-slate-600">{targetNames.get(scan.target_id) ?? "—"}</p>
+                <ProgressBar value={scan.progress_pct} status={scan.status} />
+                <p className="mt-2 text-xs text-slate-500">
+                  {formatDateTime(scan.started_at ?? scan.queued_at)} · {formatDuration(scan.started_at, scan.finished_at)}
+                </p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-surface shadow-sm md:block">
           <table className="min-w-full divide-y divide-slate-200 text-sm">
             <thead className="bg-slate-50 text-left text-xs font-medium uppercase tracking-wide text-slate-500">
               <tr>
@@ -187,6 +208,7 @@ export function ScansPage() {
             </tbody>
           </table>
         </div>
+        </>
       )}
     </>
   );

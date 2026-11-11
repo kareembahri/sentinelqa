@@ -78,7 +78,7 @@ export function TargetsPage() {
       {error && <ErrorBox message={error.message} onRetry={reload} />}
       {data && data.length === 0 && <EmptyState title="No targets yet">{canEdit(user) ? "Add one to start scanning." : "Ask a tester or admin to add one."}</EmptyState>}
       {data && data.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-surface shadow-sm">
           <table className="min-w-full divide-y divide-slate-200 text-sm">
             <thead className="bg-slate-50 text-left text-xs font-medium uppercase tracking-wide text-slate-500">
               <tr>

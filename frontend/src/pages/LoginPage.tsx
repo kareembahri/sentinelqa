@@ -40,9 +40,9 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-900 px-4">
-      <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl">
-        <h1 className="text-xl font-semibold text-slate-900">SentinelQA</h1>
+    <div className="flex min-h-screen items-center justify-center bg-ink-900 px-4">
+      <div className="w-full max-w-sm animate-fade-in rounded-xl bg-surface p-6 shadow-xl">
+        <h1 className="flex items-center gap-2 text-xl font-semibold text-slate-900"><img src="/favicon.svg" alt="" className="h-7 w-7" />SentinelQA</h1>
         <p className="mb-6 text-sm text-slate-500">Log in to the security &amp; QA dashboard</p>
         {sessionExpired && (
           <p role="status" className="mb-4 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">

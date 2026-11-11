@@ -5,10 +5,11 @@ import { ACTIVE_STATUSES, SEVERITIES, type Overview } from "../api/types";
 import { useApi } from "../api/useApi";
 import { Card, EmptyState, ErrorBox, PageHeader, ProgressBar, SEVERITY_COLORS, Spinner, StatusBadge } from "../components/ui";
 import { formatDateTime, percent, SCAN_TYPE_LABELS } from "../lib/format";
+import { useTheme } from "../lib/theme";
 
 function Stat({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="rounded-xl border border-slate-200 bg-surface p-4 shadow-sm">
       <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
       <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">{value}</p>
       {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
@@ -19,6 +20,15 @@ function Stat({ label, value, hint }: { label: string; value: string | number; h
 const TEST_COLORS = { passed: "#059669", failed: "#dc2626", error: "#7c3aed", skipped: "#94a3b8" };
 
 export function OverviewPage() {
+  const dark = useTheme().theme === "dark";
+  const chart = {
+    grid: dark ? "#334155" : "#e2e8f0",
+    cursor: dark ? "#1e293b" : "#f1f5f9",
+    tick: dark ? "#94a3b8" : "#475569",
+    tooltip: { backgroundColor: dark ? "#0f172a" : "#ffffff", borderColor: dark ? "#334155" : "#e2e8f0", color: dark ? "#e2e8f0" : "#0f172a" },
+    tooltipText: { color: dark ? "#e2e8f0" : "#0f172a" },
+    surface: dark ? "#0f172a" : "#ffffff", // lines between pie slices blend into the card
+  };
   // Refresh every 5 s while a scan is queued or running, so the numbers follow it.
   const { data, error, loading, reload } = useApi<Overview>("/stats/overview", (overview) =>
     overview.recent_scans.some((scan) => ACTIVE_STATUSES.includes(scan.status)) ? 5000 : null,
@@ -53,10 +63,10 @@ export function OverviewPage() {
             <div className="h-64" aria-label="Findings by severity chart">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={severityData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                  <XAxis dataKey="name" tick={{ fontSize: 12 }} tickFormatter={(v: string) => v[0].toUpperCase() + v.slice(1)} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-                  <Tooltip cursor={{ fill: "#f1f5f9" }} />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chart.grid} />
+                  <XAxis dataKey="name" tick={{ fontSize: 12, fill: chart.tick }} tickFormatter={(v: string) => v[0].toUpperCase() + v.slice(1)} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: chart.tick }} />
+                  <Tooltip cursor={{ fill: chart.cursor }} contentStyle={chart.tooltip} itemStyle={chart.tooltipText} labelStyle={chart.tooltipText} />
                   <Bar dataKey="count" name="Findings" radius={[4, 4, 0, 0]}>
                     {severityData.map((item) => <Cell key={item.name} fill={SEVERITY_COLORS[item.name]} />)}
                   </Bar>
@@ -75,10 +85,10 @@ export function OverviewPage() {
               <div className="h-56 w-full sm:w-1/2" aria-label="Test results chart">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie data={testData} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="85%" paddingAngle={2}>
+                    <Pie data={testData} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="85%" paddingAngle={2} stroke={chart.surface}>
                       {testData.map((item) => <Cell key={item.name} fill={TEST_COLORS[item.name]} />)}
                     </Pie>
-                    <Tooltip />
+                    <Tooltip contentStyle={chart.tooltip} itemStyle={chart.tooltipText} labelStyle={chart.tooltipText} />
                   </PieChart>
                 </ResponsiveContainer>
               </div>

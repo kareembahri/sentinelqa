@@ -16,7 +16,10 @@ it("opens on the newest completed security scan", async () => {
     "GET /findings?limit=500&scan_id=new": [finding()],
   });
   renderApp(<FindingsPage />, "/findings");
-  expect(await screen.findByRole("link", { name: "SQL Injection" })).toHaveAttribute("href", "/findings/f1");
+  // Each finding appears twice: as a card (phones) and as a table row (larger screens).
+  const links = await screen.findAllByRole("link", { name: /SQL Injection/ });
+  expect(links).toHaveLength(2);
+  links.forEach((link) => expect(link).toHaveAttribute("href", "/findings/f1"));
   expect(calls.some((c) => c.path === "/findings?limit=500&scan_id=new")).toBe(true);
   expect(screen.getByText("1 finding, most severe first")).toBeInTheDocument();
   expect(screen.getByText("CWE-89")).toBeInTheDocument();
@@ -33,7 +36,7 @@ it("sends the chosen filters to the server", async () => {
   });
   renderApp(<FindingsPage />, "/findings");
   const user = userEvent.setup();
-  await screen.findByRole("link", { name: "SQL Injection" });
+  await screen.findAllByRole("link", { name: /SQL Injection/ });
   await user.selectOptions(screen.getByLabelText("Severity"), "high");
   await waitFor(() => expect(calls.at(-1)?.path).toBe("/findings?limit=500&scan_id=new&severity=high"));
   await user.type(screen.getByLabelText("Search findings"), "sql");
@@ -49,7 +52,7 @@ it("ignores a scan id from the address that is not a security scan", async () =>
     "GET /findings?limit=500&scan_id=new": [finding()],
   });
   renderApp(<FindingsPage />, "/findings?scan=some-qa-scan");
-  expect(await screen.findByRole("link", { name: "SQL Injection" })).toBeInTheDocument();
+  expect((await screen.findAllByRole("link", { name: /SQL Injection/ })).length).toBeGreaterThan(0);
   expect(screen.getByLabelText("Security scan")).toHaveValue("new");
   expect(calls.some((c) => c.path.includes("some-qa-scan"))).toBe(false);
 });

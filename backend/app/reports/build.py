@@ -163,19 +163,25 @@ def _crawl(db: Session, scan_ids: list[Any]) -> ReportCrawl | None:
     )
 
 
-def _highlights(findings: ReportFindings, tests: ReportTests | None, crawl: ReportCrawl | None) -> list[str]:
-    """A plain-language summary computed from the numbers (no AI involved)."""
+def _highlights(
+    findings: ReportFindings | None, tests: ReportTests | None, crawl: ReportCrawl | None
+) -> list[str]:
+    """A plain-language summary computed from the numbers (no AI involved).
+
+    Each part is only included when the report covers that kind of scan.
+    """
     lines: list[str] = []
-    confirmed_serious = [f for f in findings.confirmed if f.severity in ("critical", "high")]
-    suspected_serious = [f for f in findings.suspected if f.severity in ("critical", "high")]
-    if confirmed_serious:
-        lines.append(f"{len(confirmed_serious)} confirmed critical/high security problem(s) need fixing first: "
-                     + ", ".join(sorted({f.title for f in confirmed_serious})[:5]) + ".")
-    if suspected_serious:
-        lines.append(f"{len(suspected_serious)} critical/high finding(s) are suspected and should be verified by a person.")
-    open_count = len(findings.confirmed) + len(findings.suspected)
-    lines.append(f"{open_count} open security finding(s): {len(findings.confirmed)} confirmed, {len(findings.suspected)} suspected; "
-                 f"{len(findings.informational)} informational note(s).")
+    if findings is not None:
+        confirmed_serious = [f for f in findings.confirmed if f.severity in ("critical", "high")]
+        suspected_serious = [f for f in findings.suspected if f.severity in ("critical", "high")]
+        if confirmed_serious:
+            lines.append(f"{len(confirmed_serious)} confirmed critical/high security problem(s) need fixing first: "
+                         + ", ".join(sorted({f.title for f in confirmed_serious})[:5]) + ".")
+        if suspected_serious:
+            lines.append(f"{len(suspected_serious)} critical/high finding(s) are suspected and should be verified by a person.")
+        open_count = len(findings.confirmed) + len(findings.suspected)
+        lines.append(f"{open_count} open security finding(s): {len(findings.confirmed)} confirmed, {len(findings.suspected)} suspected; "
+                     f"{len(findings.informational)} informational note(s).")
     if tests is not None:
         if tests.pass_rate is None:
             lines.append("No browser tests produced a result.")
@@ -233,7 +239,7 @@ def build_report(db: Session, target: Target, scans: list[Scan], user: User) -> 
             pass_rate=tests.pass_rate if tests else None,
             pages_crawled=crawl.pages if crawl else 0,
             problem_links=len(crawl.problem_links) if crawl else 0,
-            highlights=_highlights(findings, tests, crawl),
+            highlights=_highlights(findings if by_type[ScanType.SECURITY] else None, tests, crawl),
         ),
         findings=findings,
         tests=tests,

@@ -46,7 +46,7 @@ export function FindingsPage() {
     <>
       <PageHeader title="Findings" subtitle="Security problems found by SentinelQA's checks and OWASP ZAP. Open one to see the evidence and record your verdict." />
 
-      <div className="mb-4 grid gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-2 xl:grid-cols-5">
+      <div className="mb-4 grid gap-3 rounded-lg border border-slate-200 bg-surface p-4 shadow-sm md:grid-cols-2 xl:grid-cols-5">
         <div className="xl:col-span-2">
           <label htmlFor="finding-scan" className="mb-1 block text-xs font-medium text-slate-600">Security scan</label>
           <select id="finding-scan" value={scanId ?? "all"} onChange={(e) => setParam("scan", e.target.value)} className={`${selectClass} sm:w-full`}>
@@ -100,7 +100,24 @@ export function FindingsPage() {
             {findings.data.length} finding{findings.data.length === 1 ? "" : "s"}, most severe first
             {findings.data.length === LIMIT && ` (showing the first ${LIMIT}; narrow the filters to see the rest)`}
           </p>
-          <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+          <ul className="space-y-3 md:hidden" aria-label="Findings">
+            {findings.data.map((finding) => (
+              <li key={finding.id}>
+                <Link to={`/findings/${finding.id}`} className="block rounded-xl border border-slate-200 bg-surface p-4 shadow-sm transition-shadow hover:shadow-md">
+                  <div className="mb-1 flex items-center justify-between gap-3">
+                    <SeverityBadge severity={finding.severity} />
+                    <FindingStatusBadge status={finding.status} />
+                  </div>
+                  <p className="font-medium text-slate-900">{finding.title}</p>
+                  {finding.url && <p className="truncate font-mono text-xs text-slate-500">{finding.url}</p>}
+                  <p className="mt-1 text-xs text-slate-500">
+                    {finding.source === "zap" ? "OWASP ZAP" : "SentinelQA"}{finding.cwe ? ` · ${finding.cwe}` : ""}
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-surface shadow-sm md:block">
             <table className="min-w-full divide-y divide-slate-200 text-sm">
               <thead className="bg-slate-50 text-left text-xs font-medium uppercase tracking-wide text-slate-500">
                 <tr>

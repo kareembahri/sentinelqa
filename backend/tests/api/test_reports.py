@@ -256,3 +256,17 @@ def test_report_shows_the_display_name_never_the_email(
     html = get(client, f"scans/{site['security'].id}", "html").text  # type: ignore[attr-defined]
     assert "by Kareem Bahri" in html
     assert user.email not in html
+
+
+def test_reports_only_show_what_was_scanned(
+    client: TestClient, login_as: Callable[[Role], User], site: dict[str, object]
+) -> None:
+    login_as(Role.VIEWER)
+    qa_html = get(client, f"scans/{site['qa'].id}", "html").text  # type: ignore[attr-defined]
+    assert "Tests passed" in qa_html
+    assert "Security findings" not in qa_html and ">Confirmed<" not in qa_html and "Pages crawled" not in qa_html
+    assert "open security finding" not in qa_html
+
+    security_html = get(client, f"scans/{site['security'].id}", "html").text  # type: ignore[attr-defined]
+    assert "Security findings" in security_html
+    assert "Tests passed" not in security_html and "Pages crawled" not in security_html

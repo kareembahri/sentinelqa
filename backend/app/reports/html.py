@@ -157,13 +157,19 @@ def _crawl_section(report: Report) -> str:
 
 def render_html(report: Report) -> str:
     s = report.summary
-    stats = [
-        ("Confirmed", s.findings_by_status["confirmed"]),
-        ("Suspected", s.findings_by_status["suspected"]),
-        ("Critical / high", s.findings_by_severity["critical"] + s.findings_by_severity["high"]),
-        ("Tests passed", f"{s.tests_passed}/{s.tests_total}" if s.tests_total else "—"),
-        ("Pages crawled", s.pages_crawled or "—"),
-    ]
+    # Only show the boxes for what this report covers (no empty "Tests passed: —" on a security-only report).
+    kinds = {scan.type for scan in report.scans}
+    stats: list[tuple[str, object]] = []
+    if "security" in kinds:
+        stats += [
+            ("Confirmed", s.findings_by_status["confirmed"]),
+            ("Suspected", s.findings_by_status["suspected"]),
+            ("Critical / high", s.findings_by_severity["critical"] + s.findings_by_severity["high"]),
+        ]
+    if "qa" in kinds:
+        stats.append(("Tests passed", f"{s.tests_passed}/{s.tests_total}" if s.tests_total else "none ran"))
+    if "crawl" in kinds:
+        stats.append(("Pages crawled", s.pages_crawled))
     scans = "".join(
         f"<tr><td>{e(sc.type)}</td><td>{e(sc.status)}</td><td>{e(_date(sc.started_at))}</td><td>{e(_date(sc.finished_at))}</td>"
         f"<td><code>{e(', '.join(f'{k}={v}' for k, v in sc.settings.items()))}</code></td></tr>"
@@ -187,12 +193,16 @@ def render_html(report: Report) -> str:
         "<h2>Summary</h2>",
         "<div class='stats'>" + "".join(f"<div class='stat'><span class='muted small'>{e(k)}</span><b>{e(v)}</b></div>" for k, v in stats) + "</div>",
         "<ul>" + "".join(f"<li>{e(line)}</li>" for line in s.highlights) + "</ul>",
-        f"<table style='max-width:320px'><tr><th>Severity</th><th>Findings</th></tr>{severity_rows}</table>",
-        "<p class='muted small'>Counts exclude false positives.</p>",
+        (
+            f"<table style='max-width:320px'><tr><th>Severity</th><th>Findings</th></tr>{severity_rows}</table>"
+            "<p class='muted small'>Counts exclude false positives.</p>"
+            if "security" in kinds
+            else ""
+        ),
         ("<h2>AI summary</h2>" + ai) if ai else "",
         "<h2>Scope</h2>",
         f"<table><tr><th>Scan</th><th>Status</th><th>Started</th><th>Finished</th><th>Settings</th></tr>{scans}</table>",
-        _findings_section(report),
+        _findings_section(report) if "security" in kinds else "",
         _tests_section(report),
         _crawl_section(report),
         "<h2>Limitations</h2><ul>" + "".join(f"<li>{e(item)}</li>" for item in report.limitations) + "</ul>",

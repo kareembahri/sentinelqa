@@ -61,7 +61,7 @@ export function TestResultsPage() {
     <>
       <PageHeader title="Test results" subtitle="Browser tests (Playwright) from a QA scan. Failed tests include a screenshot of what the browser saw." />
 
-      <div className="mb-4 flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-end">
+      <div className="mb-4 flex flex-col gap-3 rounded-lg border border-slate-200 bg-surface p-4 shadow-sm sm:flex-row sm:items-end">
         <div className="flex-1">
           <label htmlFor="qa-scan" className="mb-1 block text-xs font-medium text-slate-600">QA scan</label>
           <select id="qa-scan" value={scanId ?? ""} onChange={(e) => setParam("scan", e.target.value)} className={`${selectClass} sm:w-full`} disabled={!scans.data?.length}>
@@ -85,7 +85,7 @@ export function TestResultsPage() {
       {results.error && <ErrorBox message={results.error.message} onRetry={results.reload} />}
       {results.data && results.data.length === 0 && <EmptyState title={outcome ? "No tests with this result." : "This scan has no test results."} />}
       {results.data && results.data.length > 0 && scanId && (
-        <div className="rounded-lg border border-slate-200 bg-white px-4 shadow-sm">
+        <div className="rounded-lg border border-slate-200 bg-surface px-4 shadow-sm">
           {!outcome && (
             <p className="border-b border-slate-100 py-3 text-sm text-slate-600">
               {counts.filter(([, count]) => count > 0).map(([value, count]) => `${count} ${value}`).join(" · ")}

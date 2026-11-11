@@ -6,7 +6,7 @@ import { SCAN_STATUS_LABELS } from "../lib/format";
 
 export function Card({ title, action, children }: { title?: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="rounded-lg border border-slate-200 bg-white shadow-sm">
+    <section className="rounded-xl border border-slate-200 bg-surface shadow-sm transition-shadow hover:shadow-md">
       {(title || action) && (
         <header className="flex items-center justify-between gap-4 border-b border-slate-100 px-4 py-3">
           {title && <h2 className="text-sm font-semibold text-slate-800">{title}</h2>}
@@ -33,7 +33,7 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
 export function Spinner({ label = "Loading" }: { label?: string }) {
   return (
     <div role="status" className="flex items-center gap-3 p-6 text-sm text-slate-500">
-      <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-slate-700" aria-hidden />
+      <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-accent-600" aria-hidden />
       {label}…
     </div>
   );
@@ -44,7 +44,7 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () =
     <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
       <span>{message}</span>
       {onRetry && (
-        <button type="button" onClick={onRetry} className="rounded border border-red-300 bg-white px-3 py-1 font-medium hover:bg-red-100">
+        <button type="button" onClick={onRetry} className="rounded border border-red-300 bg-surface px-3 py-1 font-medium hover:bg-red-100">
           Try again
         </button>
       )}
@@ -122,11 +122,11 @@ export function ProgressBar({ value, status }: { value: number; status: ScanStat
 }
 
 export const buttonClass =
-  "inline-flex items-center justify-center rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center rounded-md bg-accent-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-accent-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
 export const secondaryButtonClass =
-  "inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center rounded-md border border-slate-300 bg-surface px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 disabled:cursor-not-allowed disabled:opacity-50";
 export const inputClass =
-  "block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500 disabled:bg-slate-100";
+  "block w-full rounded-md border border-slate-300 bg-surface px-3 py-2 text-sm shadow-sm transition-colors focus:border-accent-500 focus:outline-none focus:ring-1 focus:ring-accent-500 disabled:bg-slate-100";
 export const labelClass = "mb-1 block text-sm font-medium text-slate-700";
 
 const FINDING_STATUS_STYLES: Record<FindingStatus, string> = {
@@ -159,4 +159,4 @@ export function OutcomeBadge({ outcome }: { outcome: TestOutcome }) {
   );
 }
 
-export const selectClass = "block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500 sm:w-auto";
+export const selectClass = "block w-full rounded-md border border-slate-300 bg-surface px-3 py-2 text-sm shadow-sm focus:border-accent-500 focus:outline-none focus:ring-1 focus:ring-accent-500 sm:w-auto";
