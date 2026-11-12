@@ -1,112 +1,78 @@
-# Getting Started — Making SentinelQA Yours
+# Getting started
 
-This guide answers three questions: **where is the project, how do you get it, and how do you open it.**
+A beginner-friendly path from nothing installed to SentinelQA running on your computer.
+The short version is in the [README quick start](../README.md#quick-start).
 
-## Where it lives
-
-SentinelQA is not hosted anywhere yet. It will live in three places, all owned by you:
+## Where SentinelQA lives
 
 | Place | What it is | Address |
 |---|---|---|
-| Your computer | The real working copy of the code | e.g. `C:\Users\<you>\Projects\sentinelqa` or `~/Projects/sentinelqa` |
-| Your GitHub account | The public portfolio copy recruiters see | `https://github.com/<your-username>/sentinelqa` |
-| Your browser (while running) | The dashboard website | `http://localhost:5173` (from Phase 6); API docs at `http://localhost:8000/docs` (from Phase 2) |
+| Your computer | The working copy of the code | for example `C:\Users\<you>\Projects\sentinelqa` |
+| GitHub | The public copy of the code | `https://github.com/kareembahri/sentinelqa` |
+| Your browser (while running) | The dashboard | http://localhost:5173 (API documentation: http://localhost:8000/docs) |
 
-"localhost" means *your own computer*. Nobody else can open it, which is exactly what we want for a tool that runs security scans.
+"localhost" means *your own computer*. Nobody else can open it, which is what you want for a
+tool that runs security tests.
 
----
+## 1. Install the tools (one time)
 
-## Step 1 — Install the tools (one time)
+1. **Git**: https://git-scm.com/downloads. Check with `git --version`.
+2. **Docker Desktop**: https://www.docker.com/products/docker-desktop/. On Windows, accept the
+   WSL 2 option during installation, then restart. Check with `docker --version`.
+3. **Python 3.12** (only used to generate random secrets in step 3):
+   https://www.python.org/downloads/ (tick "Add Python to PATH" on Windows).
+4. **VS Code** (optional, to read and edit the code): https://code.visualstudio.com/
 
-1. **Git** — https://git-scm.com/downloads
-   Check: `git --version`
-2. **Docker Desktop** — https://www.docker.com/products/docker-desktop/
-   On Windows, accept the WSL 2 option during install, then restart.
-   Check: `docker --version` and `docker compose version`
-3. **Python 3.12** — https://www.python.org/downloads/ (tick "Add Python to PATH" on Windows)
-   Check: `python --version`
-4. **Node.js 20 LTS or newer** — https://nodejs.org/ (needed from Phase 6)
-   Check: `node --version`
-5. **VS Code** (recommended editor) — https://code.visualstudio.com/
-6. **A GitHub account** — https://github.com/signup
+Node.js is not needed: the dashboard is built and run inside Docker.
 
-## Step 2 — Create your project folder
+## 2. Get the code
 
-```bash
-mkdir -p ~/Projects
-cd ~/Projects
-```
-(Windows PowerShell: `mkdir $HOME\Projects; cd $HOME\Projects`)
-
-Download the files I send you in this chat and place them so the structure is:
-
-```
-Projects/
-└── sentinelqa/
-    └── docs/
-        ├── ARCHITECTURE.md
-        ├── ROADMAP.md
-        └── GETTING_STARTED.md
+```powershell
+mkdir $HOME\Projects
+cd $HOME\Projects
+git clone https://github.com/kareembahri/sentinelqa.git
+cd sentinelqa
 ```
 
-## Step 3 — Turn it into a git repository
+## 3. Create your secrets file
 
-```bash
-cd ~/Projects/sentinelqa
-git init
-git branch -M main
-git config user.name "Your Name"
-git config user.email "your-email@example.com"
-git add .
-git commit -m "Phase 1: architecture and roadmap"
+```powershell
+Copy-Item .env.example .env
+python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-## Step 4 — Create the GitHub repository and push
+Open `.env` (`code .env`) and replace each `CHANGE_ME` with its own generated value (run the
+python line once per value). `.env` is never sent to GitHub.
 
-1. Go to https://github.com/new
-2. Repository name: `sentinelqa`. Description: *Web application security & QA testing platform (Python, Playwright, OWASP ZAP, FastAPI, React)*.
-3. Choose **Public** (for your portfolio). Do **not** tick "Add README" — we create our own.
-4. Click **Create repository**, then run the commands GitHub shows under *"push an existing repository"*:
+## 4. Start SentinelQA and create your account
 
-```bash
-git remote add origin https://github.com/<your-username>/sentinelqa.git
-git push -u origin main
+```powershell
+docker compose up -d --build
+docker compose run --rm api python -m app.cli create-admin --email you@example.com
 ```
 
-When asked to log in, use your browser sign-in or a Personal Access Token (GitHub no longer accepts your account password on the command line).
+The first start downloads several GB and takes a few minutes. Then open http://localhost:5173.
+Next steps: the [demo walkthrough](../README.md#demo-walkthrough-about-15-minutes).
 
-Your project is now at `https://github.com/<your-username>/sentinelqa`. That link goes on your CV.
+## Stopping and starting again
 
-## Step 5 — After every phase
+```powershell
+docker compose down     # stop (your data is kept)
+docker compose up -d    # start again
+```
 
-```bash
-git add .
-git commit -m "Phase N: <what was built>"
+## Saving your changes to GitHub
+
+```powershell
+git add -A
+git status              # check that no .env or other private file is listed
+git commit -m "Describe what you changed"
 git push
 ```
 
-Small, meaningful commits show recruiters how you work.
+## Should SentinelQA be on the public internet?
 
-## Step 6 — Opening the website (from Phase 2 onward)
-
-```bash
-cd ~/Projects/sentinelqa
-docker compose up --build
-```
-
-Then open in your browser:
-- `http://localhost:8000/docs` — backend API (Phase 2+)
-- `http://localhost:5173` — SentinelQA dashboard (Phase 6+)
-- `http://localhost:3000` — OWASP Juice Shop, the practice target (Phase 3+)
-
-Stop everything with `Ctrl + C`, then `docker compose down`.
-
-## Should I put it on the public internet?
-
-Not the scanning engine. SentinelQA runs active security attacks, so a public instance would be a risk for you and could be misused. The professional approach for a portfolio is:
-
-- Code public on GitHub.
-- Screenshots, a short demo video/GIF, and sample reports in the README.
-- Recruiters who want to try it run `docker compose up` locally.
-
-Later, if you want a live demo link, we can deploy a **read-only demo mode** (no scanning, pre-recorded real results clearly labelled as such).
+No. It can run security attacks, so a public copy could be misused. The code is public on
+GitHub, with screenshots and sample reports in the README; anyone who wants to try it runs it
+on their own computer. To use it on your phone at home, see
+[Opening the dashboard on your phone](DEVELOPMENT.md#opening-the-dashboard-on-your-phone-home-wi-fi-only).

@@ -135,7 +135,7 @@ Everything listens on `127.0.0.1` only, so nobody else on your network can reach
 
 | What | How many | Where |
 |---|---|---|
-| Backend: unit, API, integration, security and error-handling tests | 486 | `backend/tests/` |
+| Backend: unit, API, integration, security and error-handling tests | 490 | `backend/tests/` |
 | Dashboard: component and page tests | 65 | `frontend/src/**/*.test.tsx` |
 | Browser QA suites against a live Juice Shop | 46 | `backend/qa_suites/` |
 | Code checks | ruff, mypy, bandit, pip-audit, npm audit, TypeScript | `backend/scripts/check.sh` |
@@ -201,6 +201,7 @@ Found a security problem in SentinelQA itself? See [SECURITY.md](SECURITY.md).
 
 ## Project documents
 
+- [Getting started](docs/GETTING_STARTED.md): step by step for beginners, from installing the tools
 - [Architecture](docs/ARCHITECTURE.md): design, data flow, database schema
 - [Threat model](docs/THREAT_MODEL.md) and [security policy](SECURITY.md)
 - [Development guide](docs/DEVELOPMENT.md): every command, plus troubleshooting

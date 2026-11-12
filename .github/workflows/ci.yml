@@ -16,9 +16,22 @@ concurrency:
 
 jobs:
   backend:
-    name: Backend - code checks and 479 tests
+    name: Backend - code checks, database migrations and tests
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    services:
+      # A throwaway PostgreSQL, only for checking the migrations (no password: it exists
+      # for a few minutes inside GitHub's machine and holds no data).
+      postgres:
+        image: postgres:16.8-alpine
+        env:
+          POSTGRES_USER: sentinelqa
+          POSTGRES_DB: sentinelqa
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sentinelqa" --health-interval 5s --health-timeout 5s --health-retries 10
     defaults:
       run:
         working-directory: backend
@@ -36,6 +49,13 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Code checks (ruff, mypy, bandit, pip-audit)
         run: sh scripts/check.sh
+      - name: Database migrations build the same tables as the code (real PostgreSQL)
+        env:
+          DATABASE_URL: postgresql+psycopg://sentinelqa@localhost:5432/sentinelqa
+        run: |
+          export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+          alembic upgrade head
+          alembic check
       - name: Tests
         run: python -m pytest --junitxml=test-results/backend-junit.xml
       - name: Keep the test results

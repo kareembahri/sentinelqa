@@ -22,6 +22,9 @@ dist/
 /backend/artifacts/
 # Freshly exported sample reports: checked by a person, then moved to samples/reports/
 /backend/sample-reports/
+# Screenshots and results from running the QA suites by hand or in CI
+qa-artifacts/
+test-results/
 
 # Editors / OS
 .vscode/

@@ -64,7 +64,8 @@ export function Layout() {
 
   const account = (
     <div className="border-t border-ink-800 pt-4 text-sm">
-      <p className="truncate text-ink-200" title={user?.email}>{user?.email}</p>
+      {/* Your name when you have set one (Settings), so screenshots do not show your email. */}
+      <p className="truncate text-ink-200" title={user?.email}>{user?.display_name || user?.email}</p>
       <p className="mb-3 text-xs capitalize text-ink-400">{user?.role}</p>
       <div className="flex flex-col gap-2">
         <ThemeToggle className="w-full justify-center" />

@@ -1,7 +1,8 @@
-# SentinelQA — Architecture (Phase 1)
+# SentinelQA — Architecture
 
-> Status: **design document**. Nothing described here is claimed to be implemented yet.
-> Each section is implemented in the phase listed in `docs/ROADMAP.md`.
+> Status: written as the **design** in Phase 1, and kept as the reference. Everything in
+> sections 1-6 is built, with the differences listed in [What changed while building](#9-what-changed-while-building).
+> Sections 7 and 8 describe the code **as built**.
 
 ---
 
@@ -339,88 +340,75 @@ Test credentials for target logins (e.g. a Juice Shop test account) are **never 
 
 ---
 
-## 7. Folder structure
+## 7. Folder structure (as built)
 
 ```
 sentinelqa/
 ├── backend/
-│   ├── app/
-│   │   ├── main.py                # FastAPI app factory, middleware
-│   │   ├── config.py              # typed settings from env
-│   │   ├── db.py                  # engine/session
-│   │   ├── models/                # SQLAlchemy models
-│   │   ├── schemas/               # Pydantic request/response models
-│   │   ├── api/                   # routers: auth, users, targets, scans, findings, tests, reports, ai, audit
-│   │   ├── security/              # passwords, tokens, csrf, rbac, rate limit, target_guard
-│   │   ├── services/              # business logic used by API and worker
-│   │   └── audit.py
-│   ├── worker/
-│   │   ├── runner.py              # job loop
-│   │   ├── scanner/               # Module A
+│   ├── app/                       # the API (FastAPI)
+│   │   ├── main.py                # app factory, security headers, CSRF middleware, error handling
+│   │   ├── config.py, db.py       # settings from environment variables; database session
+│   │   ├── models.py, schemas.py  # database tables; request/response models
+│   │   ├── api/                   # routers: auth, users, targets, scans, findings, stats, ai, reports, audit, health
+│   │   ├── security/              # passwords, tokens + CSRF, roles, rate limit, target guard (SSRF)
+│   │   ├── reports/               # report model, builder, HTML, PDF (Playwright), JSON Schema
+│   │   ├── ai/                    # optional AI client and prompts
+│   │   ├── redaction.py, audit.py, cli.py
+│   ├── worker/                    # runs the scans
+│   │   ├── runner.py, jobs.py     # job loop; crawl, QA and security scan logic
+│   │   ├── scanner/               # Module A: crawler, link checker, HTML analysis, scope
 │   │   ├── qa/                    # Module B: launches pytest, parses JUnit XML
-│   │   ├── security/              # Module C: passive checks, zap_client.py, verifiers
-│   │   ├── ai/                    # Module D: provider interface + adapter
-│   │   └── reports/               # Module E: templates, html/pdf/json builders
-│   ├── qa_suites/                 # Playwright + Pytest suites run AGAINST targets
-│   │   ├── conftest.py
-│   │   ├── test_auth.py
-│   │   ├── test_forms.py
-│   │   ├── test_navigation.py
-│   │   ├── test_search.py
-│   │   ├── test_session.py
-│   │   └── test_responsive.py
-│   ├── tests/                     # tests OF the platform itself
-│   │   ├── unit/
-│   │   ├── integration/
-│   │   ├── api/
-│   │   └── security/
-│   ├── alembic/
-│   ├── pyproject.toml
-│   ├── requirements.lock
+│   │   └── security/              # Module C: passive checks, ZAP client, alert grouping
+│   ├── qa_suites/                 # Playwright + pytest suites run AGAINST a target website
+│   │   ├── generic/               # safe for any site: availability, responsive layouts
+│   │   └── juice_shop/            # lab only: login, registration, search, session, navigation
+│   ├── tests/                     # tests OF SentinelQA itself: unit, api, integration, security
+│   ├── scripts/                   # check.sh (code checkers), CI helper, sample report export
+│   ├── alembic/                   # database migrations
 │   └── Dockerfile
-├── frontend/
-│   ├── src/
-│   │   ├── api/                   # typed client, CSRF handling
-│   │   ├── components/
-│   │   ├── pages/                 # Overview, Scans, Tests, Vulnerabilities, History, Reports, Configuration, Settings
-│   │   ├── hooks/
-│   │   └── main.tsx
-│   ├── e2e/                       # Playwright tests of the dashboard
-│   ├── package.json
-│   └── Dockerfile
-├── docs/
-│   ├── ARCHITECTURE.md
-│   ├── ROADMAP.md
-│   ├── THREAT_MODEL.md            # Phase 9
-│   ├── TROUBLESHOOTING.md         # Phase 10
-│   └── screenshots/
-├── samples/reports/               # sample reports generated from Juice Shop
-├── .github/workflows/ci.yml
-├── docker-compose.yml
-├── .env.example
-├── .gitignore
-├── SECURITY.md
-├── CONTRIBUTING.md
-├── LICENSE
-└── README.md
+├── frontend/                      # the dashboard (React, TypeScript, Tailwind, Vite)
+│   ├── src/api, auth, components, lib, pages, test
+│   ├── Dockerfile.dev             # development server (port 5173)
+│   ├── Dockerfile, nginx.conf     # production build served by nginx (port 8080)
+├── docs/                          # this file, roadmap, threat model, guides, images
+├── samples/reports/               # sample reports from real Juice Shop scans
+├── .github/workflows/ci.yml       # automatic checks on every push
+├── docker-compose.yml             # + docker-compose.prod.yml, docker-compose.home.yml
+├── .env.example, SECURITY.md, README.md
 ```
 
-Note the distinction between `qa_suites/` (tests the platform runs **against a target website**) and `tests/` (tests that check **SentinelQA itself**). Recruiters notice this.
+Note the distinction between `qa_suites/` (tests the platform runs **against a target website**) and `tests/` (tests that check **SentinelQA itself**).
 
 ---
 
-## 8. Feature breakdown → API surface
+## 8. API (as built)
 
-| Area | Endpoints (prefix `/api`) |
+Every endpoint and the lowest role allowed to use it is listed in
+`backend/tests/security/test_route_protection.py`; that test fails if an endpoint is added
+without being listed. All paths start with `/api`.
+
+| Area | Endpoints |
 |---|---|
-| Auth | `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `GET /auth/csrf` |
-| Users (admin) | `GET/POST /users`, `PATCH /users/{id}` |
-| Targets | `GET/POST /targets`, `GET/PATCH/DELETE /targets/{id}` |
-| Scans | `GET/POST /scans`, `GET /scans/{id}`, `POST /scans/{id}/cancel`, `GET /scans/{id}/pages`, `GET /scans/{id}/links` |
-| QA results | `GET /scans/{id}/tests`, `GET /tests/{id}/screenshot` |
-| Findings | `GET /findings?severity=&status=&q=`, `GET /findings/{id}`, `PATCH /findings/{id}` (verify / false positive) |
-| Reports | `POST /reports`, `GET /reports`, `GET /reports/{id}/download` |
-| AI | `POST /ai/scans/{id}/summary`, `POST /ai/findings/{id}/explain`, `POST /ai/draft-tests` |
+| Auth | `GET /auth/csrf`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `PATCH /auth/me` (your display name) |
+| Users (admin) | `GET /users`, `POST /users`, `PATCH /users/{id}` |
+| Targets | `GET /targets`, `POST /targets`, `GET /targets/{id}`, `PATCH /targets/{id}`, `DELETE /targets/{id}` (admin) |
+| Scans | `GET /scans`, `POST /scans`, `GET /scans/{id}`, `POST /scans/{id}/cancel`, `GET /scans/{id}/pages`, `GET /scans/{id}/links`, `GET /scans/{id}/tests`, `GET /scans/{id}/tests/{result_id}/screenshot` |
+| Findings | `GET /findings` (filters: scan, severity, status, source, text), `GET /findings/{id}`, `PATCH /findings/{id}` (verdict + note) |
+| Reports | `GET /reports/scans/{id}?format=html\|pdf\|json`, `GET /reports/targets/{id}?format=...`, `GET /reports/schema` |
+| AI (optional) | `GET /ai/status`, `GET /ai/insights`, `POST /ai/findings/{id}/explanation`, `POST /ai/scans/{id}/summary` |
 | Dashboard | `GET /stats/overview` |
 | Audit (admin) | `GET /audit` |
 | Health | `GET /health` |
+
+---
+
+## 9. What changed while building
+
+| Design | As built | Why |
+|---|---|---|
+| Reports built by the worker and stored | Built by the API on each download, from stored results (`GET /reports/...`; the `reports` table exists but is not used yet) | Always up to date; nothing extra to store or protect |
+| AI called by the worker | Called by the API, only when a person clicks | The key stays in one container; AI is off by default |
+| AI draft tests from requirements | Not built | Explanations and summaries came first; draft tests are a possible next step |
+| Dashboard pages: Tests, Vulnerabilities, History, Reports, Configuration | Overview, Targets, Scans, Findings, Test results, Activity log, Settings; reports are download buttons | Fewer pages, same features |
+| Playwright tests of the dashboard (`frontend/e2e`) | Component tests with Vitest; dashboard phone layouts checked by hand | See the roadmap's open items |
+| `CONTRIBUTING.md`, `LICENSE` | Not added | The code is public to read, all rights reserved (see README) |

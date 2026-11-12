@@ -9,6 +9,7 @@
 """
 
 import json
+import re
 from typing import Any
 
 from app.redaction import redact, redact_all
@@ -34,9 +35,13 @@ def _clip(text: str | None, limit: int = MAX_FIELD_CHARS) -> str:
     return text if len(text) <= limit else text[:limit] + " …[shortened]"
 
 
+CLOSING_DATA_TAG = re.compile(r"</\s*data\s*>", re.IGNORECASE)
+
+
 def _data(label: str, content: str) -> str:
-    # A closing tag inside the content must not end the data block early.
-    safe = content.replace("</data>", "<\\/data>")
+    # A closing tag inside the content must not end the data block early,
+    # however it is written ("</data>", "</DATA>", "</data >").
+    safe = CLOSING_DATA_TAG.sub("<\\/data>", content)
     return f'<data name="{label}">\n{safe}\n</data>'
 
 
