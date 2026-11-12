@@ -108,6 +108,8 @@ def test_malformed_urls_are_rejected(url: str) -> None:
     [
         "169.254.169.254",  # AWS / GCP / Azure metadata
         "::ffff:169.254.169.254",  # same, as IPv4-mapped IPv6
+        "2002:a9fe:a9fe::",  # same, hidden in a 6to4 address
+        "64:ff9b::a9fe:a9fe",  # same, hidden in a NAT64 address
         "100.100.100.200",  # Alibaba metadata
         "fd00:ec2::254",  # AWS metadata over IPv6
         "0.0.0.0",
@@ -123,7 +125,9 @@ def test_blocked_ranges_are_rejected_even_for_lab_hosts(
         validate_target("http://juice-shop:3000", SETTINGS, is_lab=True)
 
 
-@pytest.mark.parametrize("address", ["127.0.0.1", "10.0.0.5", "192.168.1.1", "172.16.0.1", "::1"])
+@pytest.mark.parametrize(
+    "address", ["127.0.0.1", "10.0.0.5", "192.168.1.1", "172.16.0.1", "::1", "2002:a00:5::", "64:ff9b::a00:5"]
+)
 def test_private_addresses_rejected_for_non_lab_hosts(
     fake_dns: dict[str, list[str]], address: str
 ) -> None:

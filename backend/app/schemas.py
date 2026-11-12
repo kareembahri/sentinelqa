@@ -318,11 +318,25 @@ class FindingOut(BaseModel):
     verified_at: datetime | None
 
 
+NOTE_REQUIRED = frozenset({FindingStatus.CONFIRMED, FindingStatus.FALSE_POSITIVE})
+MIN_VERDICT_NOTE = 5
+
+
 class FindingUpdate(StrictModel):
     """A person's verdict after checking a finding by hand."""
 
     status: FindingStatus
     note: str | None = Field(None, max_length=1000, description="Why: what you checked and what you saw")
+
+    @model_validator(mode="after")
+    def _settling_verdicts_need_a_note(self) -> "FindingUpdate":
+        # "Confirmed" and "false positive" settle the question, so the audit log must say why.
+        # The dashboard asks for this too; checking it here means no client can skip it.
+        if self.status in NOTE_REQUIRED and len((self.note or "").strip()) < MIN_VERDICT_NOTE:
+            raise ValueError(
+                f"A note of at least {MIN_VERDICT_NOTE} characters is required to mark a finding {self.status.value}"
+            )
+        return self
 
 
 ScanDetail.model_rebuild()  # resolve the forward references to TestSummary and FindingSummary

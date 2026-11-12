@@ -230,6 +230,7 @@ def test_time_limit_stops_the_crawl() -> None:
     ticks = iter(range(0, 10_000, 100))  # every call to the clock is 100 s later
     result, _, _ = crawl(juice_like_site(), CrawlLimits(delay_ms=0, max_duration_s=250), clock=lambda: next(ticks))
     assert result.stop_reason == "max_duration"
+    assert sum("time limit" in note for note in result.notes) == 1  # reported once, not once per phase
 
 
 def test_cancellation_stops_before_checking_links() -> None:

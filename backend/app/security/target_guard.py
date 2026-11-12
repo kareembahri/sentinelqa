@@ -79,11 +79,21 @@ def resolve_host(host: str, port: int) -> list[str]:
     return sorted({str(info[4][0]) for info in infos})
 
 
+NAT64_PREFIX = ipaddress.ip_network("64:ff9b::/96")
+
+
 def normalize_ip(raw: str) -> IPAddress:
     ip = ipaddress.ip_address(raw)
-    # "::ffff:169.254.169.254" is IPv4 wearing an IPv6 costume: judge the IPv4 address.
-    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
-        return ip.ipv4_mapped
+    if isinstance(ip, ipaddress.IPv6Address):
+        # IPv4 addresses wearing an IPv6 costume are judged as the IPv4 address inside:
+        # "::ffff:169.254.169.254" (mapped), "2002:a9fe:a9fe::" (6to4) and
+        # "64:ff9b::a9fe:a9fe" (NAT64) all lead to the cloud metadata address.
+        if ip.ipv4_mapped is not None:
+            return ip.ipv4_mapped
+        if ip.sixtofour is not None:
+            return ip.sixtofour
+        if ip in NAT64_PREFIX:
+            return ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
     return ip
 
 

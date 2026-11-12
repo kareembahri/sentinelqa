@@ -235,8 +235,9 @@ class Crawler:
             result.stop_reason = "cancelled"
             return True
         if self._clock() > self._deadline:
-            result.stop_reason = "max_duration"
-            result.notes.append(f"Stopped after the time limit of {self._limits.max_duration_s:g} seconds")
+            if result.stop_reason != "max_duration":  # the link phase checks again: one note is enough
+                result.stop_reason = "max_duration"
+                result.notes.append(f"Stopped after the time limit of {self._limits.max_duration_s:g} seconds")
             return True
         return False
 

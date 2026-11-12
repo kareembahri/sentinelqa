@@ -185,7 +185,9 @@ def test_marking_false_positive_and_back(
 ) -> None:
     login_as(Role.TESTER)
     url = f"/api/findings/{findings['low'].id}"
-    assert client.patch(url, json={"status": "false_positive"}, headers=csrf(client)).json()["verified_at"] is not None
+    verdict = {"status": "false_positive", "note": "Header is set by the proxy"}
+    marked = client.patch(url, json=verdict, headers=csrf(client))
+    assert marked.json()["verified_at"] is not None
     reopened = client.patch(url, json={"status": "suspected"}, headers=csrf(client)).json()
     assert reopened["status"] == "suspected"
     assert reopened["verified_by"] is None
@@ -195,11 +197,21 @@ def test_viewer_cannot_change_findings(
     client: TestClient, login_as: Callable[[Role], User], csrf: Csrf, findings: dict[str, Finding]
 ) -> None:
     login_as(Role.VIEWER)
-    response = client.patch(f"/api/findings/{findings['high'].id}", json={"status": "confirmed"}, headers=csrf(client))
+    body = {"status": "confirmed", "note": "Reproduced by hand"}
+    response = client.patch(f"/api/findings/{findings['high'].id}", json=body, headers=csrf(client))
     assert response.status_code == 403
 
 
-@pytest.mark.parametrize("body", [{"status": "fixed"}, {"status": "confirmed", "note": "x" * 1001}, {"severity": "low"}])
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"status": "fixed"},
+        {"status": "confirmed", "note": "x" * 1001},
+        {"severity": "low"},
+        {"status": "confirmed"},  # a settling verdict without a note
+        {"status": "false_positive", "note": "   ok "},  # too short once spaces are removed
+    ],
+)
 def test_invalid_updates_are_rejected(
     client: TestClient, login_as: Callable[[Role], User], csrf: Csrf, findings: dict[str, Finding], body: dict[str, object]
 ) -> None:

@@ -31,13 +31,13 @@ Only the latest version on the `main` branch receives fixes.
 
 | Area | Protection | Where it is tested |
 |---|---|---|
-| Logins | Argon2id password hashes; 5 failed logins lock an account for 15 minutes; 5 login attempts per minute per address | `tests/api/test_auth.py` |
+| Logins | Argon2id password hashes; 5 failed logins lock an account for 15 minutes; 5 login attempts per minute per address (see Known limitations) | `tests/api/test_auth.py` |
 | Sessions | Signed token in an HttpOnly, SameSite=Strict cookie; logout and role changes invalidate every copy of the cookie | `tests/api/test_auth.py`, `tests/api/test_users_and_rbac.py` |
 | CSRF | Every change (POST/PATCH/PUT/DELETE) needs a signed token in a header that other sites cannot read | `tests/security/test_route_protection.py` |
 | Permissions | Three roles (viewer, tester, admin); **every** endpoint is listed with its required role and tested automatically | `tests/security/test_route_protection.py` |
 | Who can be scanned (SSRF) | Allowlist of hosts; every resolved IP address checked; cloud metadata and other dangerous ranges always blocked; checked again before every request and redirect | `tests/security/test_target_guard.py`, `tests/unit/test_crawler.py` |
 | Active attacks | Only on lab targets; ZAP is on an internal Docker network without internet; ZAP runs in protect mode with a target-only scope | `tests/integration/test_worker_security.py`, `tests/unit/test_zap_active.py` |
-| Honest results | Scanner findings are never auto-confirmed; a person records a verdict, which is audited | `tests/api/test_findings.py` |
+| Honest results | ZAP findings are never auto-confirmed; SentinelQA's own checks are confirmed only if an independent second run agrees; a person's "confirmed" or "false positive" verdict needs a note and is audited | `tests/api/test_findings.py`, `tests/unit/test_security_checks.py` |
 | Data from scanned sites | Treated as untrusted: shown as text, never run (dashboard, reports); marked as untrusted data in AI prompts | `FindingDetailPage.test.tsx`, `tests/api/test_reports.py`, `tests/api/test_ai.py` |
 | Secrets | `.env` is never committed; cookies, tokens and passwords are removed from evidence before reports or AI; the AI key never reaches the browser | `tests/unit/test_redaction.py`, `tests/api/test_ai.py` |
 | Errors | Generic error messages with a request ID; details only in the server log | `tests/security/test_error_handling.py` |
@@ -64,3 +64,10 @@ upgrading (FastAPI 0.162.4, Starlette 1.10.0, PyJWT 2.15.1, pytest 9.2.0). These
 - The development setup serves plain HTTP on `127.0.0.1`. That is fine on one computer,
   not on a network.
 - Automated scanning cannot prove a website is secure; reports say so explicitly.
+- When you use the dashboard, the API sees every request as coming from the dashboard's
+  container, not from your device. So the address in the activity log, and the
+  "5 login attempts per minute" limit, are shared by everyone using the dashboard. The
+  account lock (5 wrong passwords lock that account for 15 minutes) still works per
+  account. Telling devices apart would need the proxy to pass on the real address and
+  the API to trust it only from that proxy; on Docker Desktop the real address is often
+  not visible inside containers anyway.

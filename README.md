@@ -21,9 +21,11 @@ Python · FastAPI · PostgreSQL · Playwright · pytest · OWASP ZAP · React ·
 | **Review** | A person records a verdict on each finding (confirmed, false positive, informational) with a required note | An audited trail of who decided what, and why |
 | **Reports** | One scan or a whole target, as PDF, HTML or JSON (with a published JSON Schema) | Sample reports below |
 
-**Honest results by design.** Scanner alerts are never reported as confirmed. A finding becomes
-*confirmed* only when a person reproduces it and records a note, and reports keep confirmed,
-suspected and informational findings in separate sections.
+**Honest results by design.** OWASP ZAP alerts are never confirmed automatically. SentinelQA's
+own simple checks (such as a missing security header) count as *confirmed* only when an
+independent second run gives the same result; everything else stays *suspected* until a person
+reproduces it and records a note (the server refuses a verdict without one). Reports keep
+confirmed, suspected and informational findings in separate sections.
 
 ## Screenshots
 
@@ -133,7 +135,7 @@ Everything listens on `127.0.0.1` only, so nobody else on your network can reach
 
 | What | How many | Where |
 |---|---|---|
-| Backend: unit, API, integration, security and error-handling tests | 479 | `backend/tests/` |
+| Backend: unit, API, integration, security and error-handling tests | 486 | `backend/tests/` |
 | Dashboard: component and page tests | 65 | `frontend/src/**/*.test.tsx` |
 | Browser QA suites against a live Juice Shop | 46 | `backend/qa_suites/` |
 | Code checks | ruff, mypy, bandit, pip-audit, npm audit, TypeScript | `backend/scripts/check.sh` |

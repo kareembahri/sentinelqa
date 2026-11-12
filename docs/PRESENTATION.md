@@ -38,7 +38,7 @@ Have everything running before you start (`docker compose up -d`), and be logged
 | 1:15 | **Scans**, open a completed scan | "Each scan runs in the background in a separate worker. Here are the pages it found, broken links and response times." |
 | 2:00 | **Test results**, open the failed test | "45 of 46 tests passed. This one found a real problem: when outside scripts are blocked, the shop's start page crashes. Here is the screenshot the browser took." |
 | 2:45 | **Findings**, filter *High*, open SQL Injection | "ZAP suspected a SQL injection. I reproduced it myself; here is how to reproduce it, and my verdict is recorded with a note." |
-| 3:45 | **Activity log** | "Every login, scan and decision is recorded: who, when, and from where." |
+| 3:45 | **Activity log** | "Every login, scan, decision and download is recorded: who did it and when." |
 | 4:15 | Download the **PDF report** from Targets | "This is what a client would get. Confirmed, suspected and informational findings are in separate sections, and it shows my name, not my email." |
 | 4:45 | GitHub **Actions** tab | "Every change runs about 600 tests and five code checkers automatically." |
 
@@ -84,7 +84,7 @@ SentinelQA itself, and comparing two scans to show what changed.
 
 | | |
 |---|---|
-| Backend tests | 479 |
+| Backend tests | 486 |
 | Dashboard tests | 65 |
 | Browser QA tests run against Juice Shop | 46 (45 pass, 1 real problem found) |
 | Security findings on Juice Shop | 33 (10 from SentinelQA's own checks, 23 grouped from 751 ZAP alerts) |

@@ -1,11 +1,13 @@
 """Unit tests for SentinelQA's passive security checks (fake website, no network)."""
 
+import shlex
+
 import pytest
 
 from tests.fakes import BASE, FakeFetcher, FakePage
 from worker.scanner.fetcher import FetchError
 from worker.scanner.scope import Scope
-from worker.security.checks import CORS_PROBE_ORIGIN, PassiveChecks, classify
+from worker.security.checks import CORS_PROBE_ORIGIN, PassiveChecks, _curl, classify
 
 SCOPE = Scope.from_base_url(f"{BASE}/")
 
@@ -212,3 +214,9 @@ def test_parent_link_detection_uses_whole_path_segments() -> None:
     assert _is_same_or_parent(f"{BASE}/ftp/", f"{BASE}/ftp")
     assert not _is_same_or_parent(f"{BASE}/f", f"{BASE}/ftp")  # a file named "f" is not a parent of "ftp"
     assert not _is_same_or_parent(f"{BASE}/ftp/a.md", f"{BASE}/ftp")
+
+
+def test_curl_command_is_safe_to_copy_even_for_hostile_urls() -> None:
+    command = _curl("http://juice-shop:3000/x';touch /tmp/pwned;'")
+    assert shlex.split(command)[-1] == "http://juice-shop:3000/x';touch /tmp/pwned;'"  # one argument, nothing runs
+    assert _curl("http://juice-shop:3000/").endswith(" http://juice-shop:3000/")

@@ -103,7 +103,11 @@ handled. It uses **STRIDE**, a common checklist of six kinds of threats:
 
 - **No two-factor login and no self-service password reset.** Acceptable for a local,
   single-team tool; would be required before offering it as an online service.
-- **Plain HTTP in development.** Only `127.0.0.1` can reach it.
+- **Plain HTTP in development.** Only `127.0.0.1` can reach it, unless the optional home Wi-Fi
+  switch (`docker-compose.home.yml`) is on; that is meant for your own home network only.
+- **One address for every dashboard user.** Requests reach the API through the dashboard's
+  proxy, so the per-address login limit and the IP in the audit log refer to the proxy.
+  The per-account lock still applies. See SECURITY.md, Known limitations.
 - **The QA browser runs third-party JavaScript from the target.** It runs inside the
   worker container, with requests outside the target blocked by the scope guard.
 

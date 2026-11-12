@@ -17,6 +17,7 @@ checks twice and confirms only what reproduces (see worker/jobs.py).
 
 import re
 import secrets
+import shlex
 from collections.abc import Callable
 from dataclasses import dataclass
 from html.parser import HTMLParser
@@ -70,7 +71,9 @@ class FindingDraft:
 
 
 def _curl(url: str, extra: str = "") -> str:
-    return f"curl -s -D - -o /dev/null {extra}'{url}'".replace("  ", " ")
+    # The URL comes from the scanned site, so it is shell-quoted: a page linking to
+    # "/x'; rm -rf ~" must not turn into a dangerous command when someone copies this line.
+    return f"curl -s -D - -o /dev/null {extra}{shlex.quote(url)}".replace("  ", " ")
 
 
 # ---------------------------------------------------------------- HTML helpers
