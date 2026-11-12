@@ -1,0 +1,16 @@
+# HOME WI-FI SWITCH: lets phones and laptops on your own Wi-Fi open the dashboard.
+#
+#   ON :  docker compose -f docker-compose.yml -f docker-compose.home.yml up -d frontend
+#   OFF:  docker compose up -d frontend
+#
+# Only the dashboard (port 5173) is opened to the Wi-Fi; it forwards /api to the API
+# inside Docker. The API (8000), the database, ZAP and Juice Shop stay reachable from
+# this computer only. Everyone still needs a SentinelQA login.
+#
+# Use it ONLY on your own home Wi-Fi. Never on a cafe, university, hotel or other
+# shared Wi-Fi: anyone on that network could reach the login page, and the connection
+# is plain HTTP (no padlock), so a password typed there could be seen.
+services:
+  frontend:
+    ports: !override
+      - "0.0.0.0:5173:5173"

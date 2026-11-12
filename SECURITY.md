@@ -24,6 +24,8 @@ Only the latest version on the `main` branch receives fixes.
 - SentinelQA is meant to run on your own computer or a private network. All ports are
   bound to `127.0.0.1` by default. Before exposing it to a network, put it behind HTTPS
   and set `COOKIE_SECURE=true`.
+  The optional `docker-compose.home.yml` opens only the dashboard to your own home Wi-Fi;
+  never use it on a shared network.
 
 ## How SentinelQA protects itself
 

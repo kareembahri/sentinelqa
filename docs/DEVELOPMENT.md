@@ -191,6 +191,32 @@ Open **http://localhost:8080**. To go back to the development server:
 docker compose up -d --build frontend
 ```
 
+## Opening the dashboard on your phone (home Wi-Fi only)
+
+Normally only this computer can open SentinelQA. To use it on your phone at home:
+
+1. Make sure the computer and the phone are on **your home Wi-Fi**.
+2. Switch it on:
+   ```
+   docker compose -f docker-compose.yml -f docker-compose.home.yml up -d frontend
+   ```
+3. Find the computer's address on the Wi-Fi: run `ipconfig` and look under
+   **Wireless LAN adapter Wi-Fi** for **IPv4 Address** (for example `192.168.1.5`).
+4. On the phone, open `http://<that address>:5173` (for example `http://192.168.1.5:5173`) and log in.
+
+Switch it off when you are done, and always before leaving home:
+```
+docker compose up -d frontend
+```
+A plain `docker compose up -d` also switches it off, so it is never left on by accident.
+
+**Never switch it on on a shared Wi-Fi** (cafe, university, hotel, airport): everyone on that
+network could reach the login page, and the connection has no padlock (plain HTTP).
+
+If the phone cannot connect: check that both devices are on the same Wi-Fi, that the address
+is the current one (it can change), and allow Docker Desktop through Windows Firewall on
+**private** networks only. Some routers have "guest" or "AP isolation" modes that block this.
+
 ## Automatic checks on GitHub (Phase 10)
 
 Every push to `main` runs `.github/workflows/ci.yml` on GitHub's computers:
