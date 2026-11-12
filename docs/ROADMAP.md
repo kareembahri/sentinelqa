@@ -20,62 +20,67 @@ Each phase ends with something you can **run and see**. A phase is done only whe
 ## Acceptance criteria
 
 ### Phase 2 — Backend foundation
-- [ ] `docker compose up` starts `db` and `api`; `GET /api/health` returns `{"status":"ok"}` with DB connectivity checked.
-- [ ] Alembic migration creates every table in `ARCHITECTURE.md §6`.
-- [ ] An admin is created by a CLI command (no default password in code).
-- [ ] Login sets an `HttpOnly`, `SameSite=Strict` cookie; wrong password returns 401 with a generic message.
-- [ ] 6th failed login within the window returns 429.
-- [ ] A state-changing request without the CSRF header returns 403.
-- [ ] A `viewer` calling an admin endpoint gets 403; the attempt is in `audit_logs`.
-- [ ] Registering target `http://169.254.169.254/` or any host not in the allowlist is rejected (tested).
+- [x] `docker compose up` starts `db` and `api`; `GET /api/health` returns `{"status":"ok"}` with DB connectivity checked.
+- [x] Alembic migration creates every table in `ARCHITECTURE.md §6`.
+- [x] An admin is created by a CLI command (no default password in code).
+- [x] Login sets an `HttpOnly`, `SameSite=Strict` cookie; wrong password returns 401 with a generic message.
+- [x] 6th failed login within the window returns 429.
+- [x] A state-changing request without the CSRF header returns 403.
+- [x] A `viewer` calling an admin endpoint gets 403; the attempt is in `audit_logs`.
+- [x] Registering target `http://169.254.169.254/` or any host not in the allowlist is rejected (tested).
 
 ### Phase 3 — Scanner (Module A)
-- [ ] A crawl of Juice Shop stays on the target origin (verified by a test with an external link).
-- [ ] Max pages / depth / duration limits are enforced and reported.
-- [ ] Every link has a result (`ok`, `broken`, `redirect_issue`, `out_of_scope`, `timeout`) and redirect chain.
-- [ ] Pages store status, response time, title, meta tags, and accessibility issues (missing labels, missing `alt`, missing `lang`).
-- [ ] Unit tests use a local test HTTP server, not the internet.
+- [x] A crawl of Juice Shop stays on the target origin (verified by a test with an external link).
+- [x] Max pages / depth / duration limits are enforced and reported.
+- [x] Every link has a result (`ok`, `broken`, `redirect_issue`, `out_of_scope`, `timeout`) and redirect chain.
+- [x] Pages store status, response time, title, meta tags, and accessibility issues (missing labels, missing `alt`, missing `lang`).
+- [x] Unit tests use a local test HTTP server, not the internet.
 
 ### Phase 4 — QA automation (Module B)
-- [ ] Suites cover login, registration, forms, invalid/empty input, boundary values, navigation, search, session persistence, logout, responsive viewports.
-- [ ] The worker launches Pytest without a shell, with a timeout, and stores results parsed from JUnit XML.
-- [ ] A deliberately failing test produces a stored screenshot and diagnostics (URL, console errors, failed requests).
-- [ ] A crash of the test process marks the scan `failed` with a reason — never `passed`.
+- [x] Suites cover login, registration, forms, invalid/empty input, boundary values, navigation, search, session persistence, logout, responsive viewports.
+- [x] The worker launches Pytest without a shell, with a timeout, and stores results parsed from JUnit XML.
+- [x] A deliberately failing test produces a stored screenshot and diagnostics (URL, console errors, failed requests).
+- [x] A crash of the test process marks the scan `failed` with a reason — never `passed`.
 
 ### Phase 5 — Security (Module C)
-- [ ] ZAP runs in its own container with an API key; the platform refuses active scans on non-lab targets (tested).
-- [ ] Passive checks: security headers, cookie flags, HTTPS/HSTS, server/version disclosure, directory listing, verbose errors.
-- [ ] Every ZAP alert becomes `suspected` unless a deterministic re-check confirms it; evidence is stored.
-- [ ] Each finding has severity, confidence, CWE/OWASP mapping, reproduction steps, remediation and verification guidance.
-- [ ] Juice Shop produces known findings (e.g. missing headers, an XSS indicator) — documented with real output.
+- [x] ZAP runs in its own container with an API key; the platform refuses active scans on non-lab targets (tested).
+- [x] Passive checks: security headers, cookie flags, HTTPS/HSTS, server/version disclosure, directory listing, verbose errors.
+- [x] Every ZAP alert becomes `suspected` unless a deterministic re-check confirms it; evidence is stored.
+  *As built:* ZAP alerts are never confirmed automatically; only a person can confirm, with a required note that is audited.
+- [x] Each finding has severity, confidence, CWE/OWASP mapping, reproduction steps, remediation and verification guidance.
+- [x] Juice Shop produces known findings (e.g. missing headers, an XSS indicator) — documented with real output.
 
 ### Phase 6 — Dashboard
-- [ ] Pages: Overview, Scans, Test execution, Vulnerabilities, History, Reports, Configuration, User settings.
-- [ ] Charts: risk distribution, pass rate, severity — computed from the API, empty-state when no data.
-- [ ] Search and filtering on findings and scans; progress bar on running scans.
-- [ ] Every button calls a real endpoint; loading and error states visible.
+- [x] Pages: Overview, Scans, Test execution, Vulnerabilities, History, Reports, Configuration, User settings.
+  *As built:* Overview, Targets, Scans (with history and scan detail), Findings, Test results, Activity log, Settings (your name, users). Reports are download buttons on Targets and on each scan.
+- [x] Charts: risk distribution, pass rate, severity — computed from the API, empty-state when no data.
+- [x] Search and filtering on findings and scans; progress bar on running scans.
+- [x] Every button calls a real endpoint; loading and error states visible.
 - [ ] Responsive at 375px, 768px, 1440px (checked by Playwright e2e tests).
+  *Status:* phone card layouts are built and were checked by hand on a phone-sized window; automatic browser tests of the dashboard itself are not written yet.
 
 ### Phase 7 — AI (optional)
-- [ ] Without `LLM_API_KEY`, AI buttons are hidden and the endpoints return 503 "not configured".
-- [ ] AI output is stored in `ai_insights` and shown with an "AI-generated — not verified" label.
-- [ ] Prompts only include stored evidence; AI cannot change findings or test outcomes (tested).
-- [ ] The API key never appears in frontend bundles (CI grep check).
+- [x] Without `LLM_API_KEY`, AI buttons are hidden and the endpoints return 503 "not configured".
+  *Changed by choice:* the buttons stay visible but disabled, labelled "Not switched on yet", so visitors can see the feature exists.
+- [x] AI output is stored in `ai_insights` and shown with an "AI-generated — not verified" label.
+- [x] Prompts only include stored evidence; AI cannot change findings or test outcomes (tested).
+- [x] The API key never appears in frontend bundles (CI grep check: *The AI key never ends up in the website* step).
 
 ### Phase 8 — Reports
-- [ ] PDF, HTML and JSON contain: target & config, date, test counts, pass/fail, findings by severity, evidence, reproduction steps, recommendations, summary.
-- [ ] Confirmed / suspected / informational are separate sections.
-- [ ] JSON validates against a published schema; downloads require authorization.
+- [x] PDF, HTML and JSON contain: target & config, date, test counts, pass/fail, findings by severity, evidence, reproduction steps, recommendations, summary.
+- [x] Confirmed / suspected / informational are separate sections.
+- [x] JSON validates against a published schema; downloads require authorization.
 
 ### Phase 9 — Hardening & platform tests
-- [ ] Unit, integration, API, browser, security and error-handling tests exist and pass.
-- [ ] Security tests cover SSRF bypass attempts (decimal IPs, DNS to private IP, redirects to metadata), CSRF, RBAC, rate limiting, path traversal on downloads.
-- [ ] `docs/THREAT_MODEL.md` (STRIDE) and `SECURITY.md` written.
-- [ ] `bandit`, `pip-audit`, `npm audit`, `ruff`, `mypy` clean or each exception documented.
+- [x] Unit, integration, API, browser, security and error-handling tests exist and pass.
+- [x] Security tests cover SSRF bypass attempts (decimal IPs, DNS to private IP, redirects to metadata), CSRF, RBAC, rate limiting, path traversal on downloads.
+- [x] `docs/THREAT_MODEL.md` (STRIDE) and `SECURITY.md` written.
+- [x] `bandit`, `pip-audit`, `npm audit`, `ruff`, `mypy` clean or each exception documented.
 
 ### Phase 10 — Delivery
 - [ ] `docker compose up` brings up the full stack from a clean clone using only `.env`.
-- [ ] GitHub Actions runs lint, types, tests (with Juice Shop as a service) and uploads reports.
-- [ ] README: overview, screenshots, architecture diagram, quick start, demo walkthrough, troubleshooting, ethics/authorization notice.
-- [ ] Sample reports in `samples/reports/` generated from a real Juice Shop scan.
-- [ ] No secrets in git history (`gitleaks` check in CI).
+  *Status:* database migrations now apply automatically when the API starts, and CI builds from a clean checkout; still to be tried once on a second computer following the README.
+- [x] GitHub Actions runs lint, types, tests (with Juice Shop as a service) and uploads reports.
+- [x] README: overview, screenshots, architecture diagram, quick start, demo walkthrough, troubleshooting, ethics/authorization notice.
+- [x] Sample reports in `samples/reports/` generated from a real Juice Shop scan.
+- [x] No secrets in git history (`gitleaks` check in CI).

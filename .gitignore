@@ -20,6 +20,8 @@ dist/
 # Scan output may contain sensitive data: only curated samples are committed
 /artifacts/
 /backend/artifacts/
+# Freshly exported sample reports: checked by a person, then moved to samples/reports/
+/backend/sample-reports/
 
 # Editors / OS
 .vscode/

@@ -1,0 +1,517 @@
+<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><meta http-equiv='Content-Security-Policy' content="default-src 'none'; style-src 'unsafe-inline'"><title>Website quality &amp; security report: Juice Shop</title><style>
+*{box-sizing:border-box}body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#0f172a;margin:0;background:#fff;font-size:13px;line-height:1.5}
+main{max-width:900px;margin:0 auto;padding:32px 24px}h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:32px 0 8px;padding-bottom:6px;border-bottom:2px solid #0f172a}
+h3{font-size:14px;margin:0}p{margin:6px 0}.muted{color:#64748b}.small{font-size:11px}
+.cover{border-bottom:4px solid #10b981;padding-bottom:16px;margin-bottom:8px}.brand{font-weight:700;color:#059669;letter-spacing:.04em;text-transform:uppercase;font-size:11px}
+table{width:100%;border-collapse:collapse;margin:8px 0}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #e2e8f0;vertical-align:top}th{background:#f8fafc;font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:#475569}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.stat{flex:1 1 140px;border:1px solid #e2e8f0;border-radius:6px;padding:10px}.stat b{display:block;font-size:20px}
+.sev{display:inline-block;padding:1px 8px;border-radius:999px;color:#fff;font-size:11px;font-weight:600;text-transform:capitalize}
+.finding{border:1px solid #e2e8f0;border-left-width:5px;border-radius:6px;padding:12px;margin:10px 0;page-break-inside:avoid}
+.finding dl{display:grid;grid-template-columns:150px 1fr;gap:4px 12px;margin:8px 0}.finding dt{color:#64748b;font-size:11px;text-transform:uppercase}.finding dd{margin:0;word-break:break-word}
+pre{white-space:pre-wrap;word-break:break-all;background:#f1f5f9;border-radius:4px;padding:8px;font-size:11px;margin:4px 0;max-height:none}
+code{font-family:ui-monospace,Consolas,monospace;font-size:11px;word-break:break-all}
+.ai{border:1px solid #c4b5fd;background:#f5f3ff;border-radius:6px;padding:12px;margin:10px 0}.label{display:inline-block;background:#ede9fe;color:#5b21b6;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600}
+.ok{color:#047857}.bad{color:#b91c1c}ul{margin:6px 0;padding-left:20px}
+@media print{main{padding:0}h2{page-break-after:avoid}}
+</style></head><body><main><div class='cover'><div class='brand'>SentinelQA</div><h1>Website quality &amp; security report: Juice Shop</h1><p class='muted'>Target: <code>http://juice-shop:3000/</code> · lab target<br>Generated 12 Nov 2026, 10:34 UTC by kareem bahri · SentinelQA 0.1.0</p></div><h2>Summary</h2><div class='stats'><div class='stat'><span class='muted small'>Confirmed</span><b>9</b></div><div class='stat'><span class='muted small'>Suspected</span><b>9</b></div><div class='stat'><span class='muted small'>Critical / high</span><b>1</b></div><div class='stat'><span class='muted small'>Tests passed</span><b>45/46</b></div><div class='stat'><span class='muted small'>Pages crawled</span><b>17</b></div></div><ul><li>1 confirmed critical/high security problem(s) need fixing first: SQL Injection.</li><li>18 open security finding(s): 9 confirmed, 9 suspected; 15 informational note(s).</li><li>Browser tests: 45 of 46 passed (98%).</li><li>Website crawl: 17 page(s) checked, 5 error page(s), 10 problem link(s), 6 accessibility issue(s).</li></ul><table style='max-width:320px'><tr><th>Severity</th><th>Findings</th></tr><tr><td><span class='sev' style='background:#9f1239'>critical</span></td><td>0</td></tr><tr><td><span class='sev' style='background:#dc2626'>high</span></td><td>1</td></tr><tr><td><span class='sev' style='background:#d97706'>medium</span></td><td>10</td></tr><tr><td><span class='sev' style='background:#0284c7'>low</span></td><td>7</td></tr><tr><td><span class='sev' style='background:#64748b'>info</span></td><td>15</td></tr></table><p class='muted small'>Counts exclude false positives.</p><h2>Scope</h2><table><tr><th>Scan</th><th>Status</th><th>Started</th><th>Finished</th><th>Settings</th></tr><tr><td>crawl</td><td>completed</td><td>07 Nov 2026, 11:59 UTC</td><td>07 Nov 2026, 11:59 UTC</td><td><code>delay_ms=100, max_depth=3, max_links=500, max_pages=50, timeout_s=10, use_robots=True, max_duration_s=300, exclude_patterns=[&#x27;logout&#x27;, &#x27;signout&#x27;, &#x27;sign-out&#x27;, &#x27;delete&#x27;]</code></td></tr><tr><td>qa</td><td>completed</td><td>10 Nov 2026, 12:08 UTC</td><td>10 Nov 2026, 12:10 UTC</td><td><code>profile=juice_shop, timeout_s=15, max_duration_s=900</code></td></tr><tr><td>security</td><td>completed</td><td>09 Nov 2026, 22:12 UTC</td><td>09 Nov 2026, 22:18 UTC</td><td><code>active=True, timeout_s=10, zap_ajax_spider=True, zap_spider_minutes=3, zap_active_scan_minutes=10</code></td></tr></table><h2>Security findings</h2><h3 style='margin-top:18px'>Confirmed findings (9)</h3><p class='muted'>Proven problems: reproduced on an independent second check, or verified by a person. Fix these first.</p><div class='finding' style='border-left-color:#dc2626'><h3><span class='sev' style='background:#dc2626'>high</span> SQL Injection</h3><dl><dt>Where</dt><dd><code>http://juice-shop:3000/rest/products/search?q=%27%28</code> · parameter <code>q</code></dd><dt>Found by</dt><dd>OWASP ZAP · tool confidence low</dd><dt>Classification</dt><dd>CWE-89 · A03:2021-Injection</dd><dt>Verified</dt><dd>09 Nov 2026, 22:28 UTC</dd></dl><p><b>How to reproduce</b></p><pre>1. Send GET http://juice-shop:3000/rest/products/search?q=%27%28 with the parameter &#x27;q&#x27; set to: &#x27;(
+2. Look in the response for: HTTP/1.1 500 Internal Server Error
+3. Compare with a normal request: the difference is what ZAP flagged (rule 40018).</pre><p><b>Evidence</b></p><dl><dt>url</dt><dd><code>http://juice-shop:3000/rest/products/search?q=%27%28</code></dd><dt>attack</dt><dd><code>&#x27;(</code></dd><dt>method</dt><dd><code>GET</code></dd><dt>request</dt><dd><pre>GET http://juice-shop:3000/rest/products/search?q=%27%28 HTTP/1.1
+host: juice-shop:3000
+User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0
+Accept: application/json, text/plain, */*
+Accept-Language: en-US,en;q=0.5
+Connection: keep-alive
+Referer: http://juice-shop:3000/
+
+</pre></dd><dt>evidence</dt><dd><code>HTTP/1.1 500 Internal Server Error</code></dd><dt>zap rule</dt><dd><code>SQL Injection</code></dd><dt>parameter</dt><dd><code>q</code></dd><dt>plugin id</dt><dd><code>40018</code></dd><dt>response excerpt</dt><dd><pre>HTTP/1.1 500 Internal Server Error
+Access-Control-Allow-Origin: *
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Feature-Policy: payment &#x27;self&#x27;
+X-Recruiting: /#/jobs
+Content-Type: application/json; charset=utf-8
+Vary: Accept-Encoding
+Date: Mon, 09 Nov 2026 22:14:03 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+content-length: 309
+
+
+{
+  &quot;error&quot;: {
+    &quot;message&quot;: &quot;SQLITE_ERROR: near \&quot;(\&quot;: syntax error&quot;,
+    &quot;stack&quot;: &quot;Error: SQLITE_ERROR: near \&quot;(\&quot;: syntax error&quot;,
+    &quot;errno&quot;: 1,
+    &quot;code&quot;: &quot;SQLITE_ERROR&quot;,
+    &quot;sql&quot;: &quot;SELECT * FROM Products WHERE ((name LIKE &#x27;%&#x27;(%&#x27; OR description LIKE &#x27;%&#x27;(%&#x27;) AND deletedAt IS NULL) ORDER BY name&quot;
+  }
+}</pre></dd></dl><p><b>How to fix</b></p><p>Do not trust client side input, even if there is client side validation in place.
+In general, type check all data on the server side.
+If the application uses JDBC, use PreparedStatement or CallableStatement, with parameters passed by &#x27;?&#x27;
+If the application uses ASP, use ADO Command Objects with strong type checking and parameterized queries.
+If database Stored Procedures can be used, use them.
+Do *not* concatenate strings into queries in the stored procedure, or use &#x27;exec&#x27;, &#x27;exec immediate&#x27;, or equivalent functionality!
+Do not create dynamic SQL queries using simple string concatenation.
+Escape all data received from the client.
+Apply an &#x27;allow list&#x27; of allowed characters, or a &#x27;deny list&#x27; of disallowed characters in user input.
+Apply the principle of least privilege by using the least privileged database user possible.
+In particular, avoid using the &#x27;sa&#x27; or &#x27;db-owner&#x27; database users. This does not eliminate SQL injection, but minimizes its impact.
+Grant the minimum database access that is necessary for the application.</p></div><div class='finding' style='border-left-color:#d97706'><h3><span class='sev' style='background:#d97706'>medium</span> Directory listing enabled at /ftp</h3><dl><dt>Where</dt><dd><code>http://juice-shop:3000/ftp</code></dd><dt>Found by</dt><dd>SentinelQA passive checks · tool confidence high</dd><dt>Classification</dt><dd>CWE-548 · A05:2021-Security Misconfiguration</dd></dl><p><b>How to reproduce</b></p><pre>1. Open http://juice-shop:3000/ftp
+2. Observe a list of files that can be browsed.</pre><p><b>Evidence</b></p><dl><dt>status</dt><dd><code>200</code></dd><dt>request</dt><dd><code>GET http://juice-shop:3000/ftp</code></dd><dt>listed entries</dt><dd><pre>[
+ &quot;http://juice-shop:3000/ftp/quarantine&quot;,
+ &quot;http://juice-shop:3000/ftp/acquisitions.md&quot;,
+ &quot;http://juice-shop:3000/ftp/announcement_encrypted.md&quot;,
+ &quot;http://juice-shop:3000/ftp/coupons_2013.md.bak&quot;,
+ &quot;http://juice-shop:3000/ftp/eastere.gg&quot;,
+ &quot;http://juice-shop:3000/ftp/encrypt.pyc&quot;,
+ &quot;http://juice-shop:3000/ftp/incident-support.kdbx&quot;,
+ &quot;http://juice-shop:3000/ftp/legal.md&quot;,
+ &quot;http://juice-shop:3000/ftp/package.json.bak&quot;,
+ &quot;http://juice-shop:3000/ftp/suspicious_errors.yml&quot;
+]</pre></dd></dl><p><b>How to fix</b></p><p>Disable directory listing and remove files that should not be public (backups, configs).</p></div><div class='finding' style='border-left-color:#d97706'><h3><span class='sev' style='background:#d97706'>medium</span> Error page reveals a stack trace / internal details</h3><dl><dt>Where</dt><dd><code>http://juice-shop:3000/</code></dd><dt>Found by</dt><dd>SentinelQA passive checks · tool confidence high</dd><dt>Classification</dt><dd>CWE-209 · A05:2021-Security Misconfiguration</dd></dl><p><b>How to reproduce</b></p><pre>1. Open http://juice-shop:3000/ftp/coupons_2013.md.bak
+2. The error response shows file paths and code locations.</pre><p><b>Evidence</b></p><dl><dt>status</dt><dd><code>403</code></dd><dt>excerpt</dt><dd><pre>h1&gt;
+      &lt;h2&gt;&lt;em&gt;403&lt;/em&gt; Error: Only .md and .pdf files are allowed!&lt;/h2&gt;
+      &lt;ul id=&quot;stacktrace&quot;&gt;&lt;li&gt; &amp;nbsp; &amp;nbsp;at verify (/juice-shop/build/routes/fileServer.js:55:18)&lt;/li&gt;&lt;li&gt; &amp;nbsp; &amp;nbsp;at /juice-shop/build/routes/fileServer.js:39:13&lt;/li&gt;&lt;li&gt; &amp;nbsp; &amp;nbsp;at Layer.handle [as handle_request] (/juice-shop/node_modules/express/lib/router/layer.js:95:5)&lt;/li&gt;&lt;li&gt; &amp;n</pre></dd><dt>request</dt><dd><code>GET http://juice-shop:3000/ftp/coupons_2013.md.bak</code></dd></dl><p><b>How to fix</b></p><p>Return a generic error page in production and log the details on the server only.</p></div><div class='finding' style='border-left-color:#d97706'><h3><span class='sev' style='background:#d97706'>medium</span> Missing Content-Security-Policy header</h3><dl><dt>Where</dt><dd><code>http://juice-shop:3000/</code></dd><dt>Found by</dt><dd>SentinelQA passive checks · tool confidence high</dd><dt>Classification</dt><dd>CWE-693 · A05:2021-Security Misconfiguration</dd></dl><p><b>How to reproduce</b></p><pre>1. Run: curl -s -D - -o /dev/null &#x27;http://juice-shop:3000/&#x27;
+2. Observe that no &#x27;Content-Security-Policy&#x27; header is present.</pre><p><b>Evidence</b></p><dl><dt>header</dt><dd><code>Content-Security-Policy</code></dd><dt>status</dt><dd><code>200</code></dd><dt>request</dt><dd><code>GET http://juice-shop:3000/</code></dd></dl><p><b>How to fix</b></p><p>Send a Content-Security-Policy header, starting from default-src &#x27;self&#x27; and allowing only the sources the page needs.</p></div><div class='finding' style='border-left-color:#d97706'><h3><span class='sev' style='background:#d97706'>medium</span> Site is served over unencrypted HTTP</h3><dl><dt>Where</dt><dd><code>http://juice-shop:3000/</code></dd><dt>Found by</dt><dd>SentinelQA passive checks · tool confidence high</dd><dt>Classification</dt><dd>CWE-319 · A02:2021-Cryptographic Failures</dd></dl><p><b>How to reproduce</b></p><pre>1. Open http://juice-shop:3000/
+2. Observe the connection is not HTTPS.</pre><p><b>Evidence</b></p><dl><dt>scheme</dt><dd><code>http</code></dd><dt>status</dt><dd><code>200</code></dd><dt>request</dt><dd><code>GET http://juice-shop:3000/</code></dd></dl><p><b>How to fix</b></p><p>Serve the site only over HTTPS and redirect HTTP to HTTPS.</p></div><div class='finding' style='border-left-color:#d97706'><h3><span class='sev' style='background:#d97706'>medium</span> Third-party script loaded without Subresource Integrity</h3><dl><dt>Where</dt><dd><code>http://juice-shop:3000/</code> · parameter <code>http://cdnjs.cloudflare.com/ajax/libs/jquery/2.2.4/jquery.min.js</code></dd><dt>Found by</dt><dd>SentinelQA passive checks · tool confidence high</dd><dt>Classification</dt><dd>CWE-353 · A08:2021-Software and Data Integrity Failures</dd></dl><p><b>How to reproduce</b></p><pre>1. View the source of http://juice-shop:3000/
+2. Find the &lt;script&gt; tag loading http://cdnjs.cloudflare.com/ajax/libs/jquery/2.2.4/jquery.min.js; it has no integrity attribute.</pre><p><b>Evidence</b></p><dl><dt>tag</dt><dd><code>script</code></dd><dt>page</dt><dd><code>http://juice-shop:3000/</code></dd><dt>resource</dt><dd><code>http://cdnjs.cloudflare.com/ajax/libs/jquery/2.2.4/jquery.min.js</code></dd></dl><p><b>How to fix</b></p><p>Add an integrity=&quot;sha384-...&quot; attribute (and crossorigin=&quot;anonymous&quot;), or host the file yourself.</p></div><div class='finding' style='border-left-color:#d97706'><h3><span class='sev' style='background:#d97706'>medium</span> Third-party script loaded without Subresource Integrity</h3><dl><dt>Where</dt><dd><code>http://juice-shop:3000/</code> · parameter <code>http://cdnjs.cloudflare.com/ajax/libs/cookieconsent2/3.1.0/cookieconsent.min.js</code></dd><dt>Found by</dt><dd>SentinelQA passive checks · tool confidence high</dd><dt>Classification</dt><dd>CWE-353 · A08:2021-Software and Data Integrity Failures</dd></dl><p><b>How to reproduce</b></p><pre>1. View the source of http://juice-shop:3000/
+2. Find the &lt;script&gt; tag loading http://cdnjs.cloudflare.com/ajax/libs/cookieconsent2/3.1.0/cookieconsent.min.js; it has no integrity attribute.</pre><p><b>Evidence</b></p><dl><dt>tag</dt><dd><code>script</code></dd><dt>page</dt><dd><code>http://juice-shop:3000/</code></dd><dt>resource</dt><dd><code>http://cdnjs.cloudflare.com/ajax/libs/cookieconsent2/3.1.0/cookieconsent.min.js</code></dd></dl><p><b>How to fix</b></p><p>Add an integrity=&quot;sha384-...&quot; attribute (and crossorigin=&quot;anonymous&quot;), or host the file yourself.</p></div><div class='finding' style='border-left-color:#0284c7'><h3><span class='sev' style='background:#0284c7'>low</span> CORS policy allows every origin (Access-Control-Allow-Origin: *)</h3><dl><dt>Where</dt><dd><code>http://juice-shop:3000/</code></dd><dt>Found by</dt><dd>SentinelQA passive checks · tool confidence high</dd><dt>Classification</dt><dd>CWE-942 · A05:2021-Security Misconfiguration</dd></dl><p><b>How to reproduce</b></p><pre>1. Run: curl -s -D - -o /dev/null -H &quot;Origin: https://sentinelqa-cors-probe.invalid&quot; &#x27;http://juice-shop:3000/&#x27;
+2. Observe &#x27;Access-Control-Allow-Origin: *&#x27;.</pre><p><b>Evidence</b></p><dl><dt>request</dt><dd><code>GET http://juice-shop:3000/ with &#x27;Origin: https://sentinelqa-cors-probe.invalid&#x27;</code></dd><dt>access control allow origin</dt><dd><code>*</code></dd><dt>access control allow credentials</dt><dd><code>false</code></dd></dl><p><b>How to fix</b></p><p>Allow only the specific origins that need cross-site access; never reflect arbitrary origins with credentials.</p></div><div class='finding' style='border-left-color:#0284c7'><h3><span class='sev' style='background:#0284c7'>low</span> Third-party stylesheet loaded without Subresource Integrity</h3><dl><dt>Where</dt><dd><code>http://juice-shop:3000/</code> · parameter <code>http://cdnjs.cloudflare.com/ajax/libs/cookieconsent2/3.1.0/cookieconsent.min.css</code></dd><dt>Found by</dt><dd>SentinelQA passive checks · tool confidence high</dd><dt>Classification</dt><dd>CWE-353 · A08:2021-Software and Data Integrity Failures</dd></dl><p><b>How to reproduce</b></p><pre>1. View the source of http://juice-shop:3000/
+2. Find the &lt;link&gt; tag loading http://cdnjs.cloudflare.com/ajax/libs/cookieconsent2/3.1.0/cookieconsent.min.css; it has no integrity attribute.</pre><p><b>Evidence</b></p><dl><dt>tag</dt><dd><code>stylesheet</code></dd><dt>page</dt><dd><code>http://juice-shop:3000/</code></dd><dt>resource</dt><dd><code>http://cdnjs.cloudflare.com/ajax/libs/cookieconsent2/3.1.0/cookieconsent.min.css</code></dd></dl><p><b>How to fix</b></p><p>Add an integrity=&quot;sha384-...&quot; attribute (and crossorigin=&quot;anonymous&quot;), or host the file yourself.</p></div><h3 style='margin-top:18px'>Suspected findings (9)</h3><p class='muted'>Reported by a tool but not proven yet. A person should repeat the check and decide.</p><div class='finding' style='border-left-color:#d97706'><h3><span class='sev' style='background:#d97706'>medium</span> Content Security Policy (CSP) Header Not Set</h3><dl><dt>Where</dt><dd><code>http://juice-shop:3000/</code></dd><dt>Found by</dt><dd>OWASP ZAP · tool confidence high</dd><dt>Classification</dt><dd>CWE-693 · A05:2021-Security Misconfiguration</dd></dl><p><b>How to reproduce</b></p><pre>1. Send GET http://juice-shop:3000/
+2. Compare with a normal request: the difference is what ZAP flagged (rule 10038).</pre><p><b>Evidence</b></p><dl><dt>url</dt><dd><code>http://juice-shop:3000/</code></dd><dt>method</dt><dd><code>GET</code></dd><dt>request</dt><dd><pre>GET http://juice-shop:3000/ HTTP/1.1
+host: juice-shop:3000
+user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36
+pragma: no-cache
+cache-control: no-cache
+
+</pre></dd><dt>zap rule</dt><dd><code>Content Security Policy (CSP) Header Not Set</code></dd><dt>plugin id</dt><dd><code>10038</code></dd><dt>affected urls</dt><dd><pre>[
+ &quot;http://juice-shop:3000/&quot;,
+ &quot;http://juice-shop:3000/ftp&quot;,
+ &quot;http://juice-shop:3000/ftp/&quot;,
+ &quot;http://juice-shop:3000/ftp/coupons_2013.md.bak&quot;,
+ &quot;http://juice-shop:3000/ftp/eastere.gg&quot;,
+ &quot;http://juice-shop:3000/ftp/encrypt.pyc&quot;,
+ &quot;http://juice-shop:3000/ftp/package.json.bak&quot;,
+ &quot;http://juice-shop:3000/ftp/quarantine&quot;,
+ &quot;http://juice-shop:3000/ftp/suspicious_errors.yml&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/assets/public/assets/public/favicon_js.ico&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/assets/public/favicon_js.ico&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/assets/public/main.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/assets/public/polyfills.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/assets/public/runtime.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/assets/public/styles.css&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/assets/public/vendor.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/favicon_js.ico&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/main.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/polyfills.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/runtime.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/styles.css&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/vendor.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/favicon_js.ico&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/main.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/polyfills.js&quot;
+]</pre></dd><dt>response excerpt</dt><dd><pre>HTTP/1.1 200 OK
+Access-Control-Allow-Origin: *
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Feature-Policy: payment &#x27;self&#x27;
+X-Recruiting: /#/jobs
+Accept-Ranges: bytes
+Cache-Control: public, max-age=0
+Last-Modified: Mon, 09 Nov 2026 21:58:04 GMT
+ETag: W/&quot;ea4-1a1c251821e&quot;
+Content-Type: text/html; charset=UTF-8
+Content-Length: 3748
+Vary: Accept-Encoding
+Date: Mon, 09 Nov 2026 22:12:13 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+
+&lt;!--
+  ~ Copyright (c) 2014-2024 Bjoern Kimminich &amp; the OWASP Juice Shop contributors.
+  ~ SPDX-License-Identifier: MIT
+  --&gt;&lt;!DOCTYPE html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;title&gt;OWASP Juice Shop&lt;/title&gt;
+  &lt;meta name=&quot;description&quot; content=&quot;Probably the most modern and sophisticated insecure web application&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;link id=&quot;favicon&quot; rel=&quot;icon&quot; type=&quot;image/x-icon&quot; href=&quot;assets/public/favicon_js.ico&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; type=&quot;text/css&quot; href=&quot;//cdnjs.cloudflare.com/ajax/libs/cookieconsent2/3.1.0/cookieconse</pre></dd><dt>affected url count</dt><dd><code>107</code></dd></dl><p><b>How to fix</b></p><p>Ensure that your web server, application server, load balancer, etc. is configured to set the Content-Security-Policy header.</p><p><b>How to verify</b></p><p>Reported automatically by OWASP ZAP and not yet proven. Repeat the request above (for example in ZAP, Burp or curl), check whether the behaviour really allows an attack, then mark the finding &#x27;confirmed&#x27; or &#x27;false_positive&#x27;. Reference: https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP</p></div><div class='finding' style='border-left-color:#d97706'><h3><span class='sev' style='background:#d97706'>medium</span> Cross-Domain Misconfiguration</h3><dl><dt>Where</dt><dd><code>http://juice-shop:3000/</code></dd><dt>Found by</dt><dd>OWASP ZAP · tool confidence medium</dd><dt>Classification</dt><dd>CWE-264 · A01:2021-Broken Access Control</dd></dl><p><b>How to reproduce</b></p><pre>1. Send GET http://juice-shop:3000/
+2. Look in the response for: Access-Control-Allow-Origin: *
+3. Compare with a normal request: the difference is what ZAP flagged (rule 10098).</pre><p><b>Evidence</b></p><dl><dt>url</dt><dd><code>http://juice-shop:3000/</code></dd><dt>method</dt><dd><code>GET</code></dd><dt>request</dt><dd><pre>GET http://juice-shop:3000/ HTTP/1.1
+host: juice-shop:3000
+user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36
+pragma: no-cache
+cache-control: no-cache
+
+</pre></dd><dt>evidence</dt><dd><code>Access-Control-Allow-Origin: *</code></dd><dt>zap rule</dt><dd><code>Cross-Domain Misconfiguration</code></dd><dt>plugin id</dt><dd><code>10098</code></dd><dt>other info</dt><dd><pre>The CORS misconfiguration on the web server permits cross-domain read requests from arbitrary third party domains, using unauthenticated APIs on this domain. Web browser implementations do not permit arbitrary third parties to read the response from authenticated APIs, however. This reduces the risk somewhat. This misconfiguration could be used by an attacker to access data that is available in an unauthenticated manner, but which uses some other form of security, such as IP address white-listing.</pre></dd><dt>affected urls</dt><dd><pre>[
+ &quot;http://juice-shop:3000/&quot;,
+ &quot;http://juice-shop:3000/MaterialIcons-Regular.woff2&quot;,
+ &quot;http://juice-shop:3000/api/Challenges/?name=Score%20Board&quot;,
+ &quot;http://juice-shop:3000/api/Quantitys/&quot;,
+ &quot;http://juice-shop:3000/assets/i18n/en.json&quot;,
+ &quot;http://juice-shop:3000/assets/public/favicon_js.ico&quot;,
+ &quot;http://juice-shop:3000/assets/public/images/JuiceShop_Logo.png&quot;,
+ &quot;http://juice-shop:3000/assets/public/images/hackingInstructor.png&quot;,
+ &quot;http://juice-shop:3000/assets/public/images/products/apple_juice.jpg&quot;,
+ &quot;http://juice-shop:3000/assets/public/images/products/apple_pressings.jpg&quot;,
+ &quot;http://juice-shop:3000/assets/public/images/products/artwork2.jpg&quot;,
+ &quot;http://juice-shop:3000/assets/public/images/products/banana_juice.jpg&quot;,
+ &quot;http://juice-shop:3000/assets/public/images/products/carrot_juice.jpeg&quot;,
+ &quot;http://juice-shop:3000/assets/public/images/products/eggfruit_juice.jpg&quot;,
+ &quot;http://juice-shop:3000/assets/public/images/products/fruit_press.jpg&quot;,
+ &quot;http://juice-shop:3000/assets/public/images/products/green_smoothie.jpg&quot;,
+ &quot;http://juice-shop:3000/assets/public/images/products/lemon_juice.jpg&quot;,
+ &quot;http://juice-shop:3000/assets/public/images/products/melon_bike.jpeg&quot;,
+ &quot;http://juice-shop:3000/assets/public/images/products/permafrost.jpg&quot;,
+ &quot;http://juice-shop:3000/assets/public/images/products/user_day_ticket.png&quot;,
+ &quot;http://juice-shop:3000/font-mfizz.woff&quot;,
+ &quot;http://juice-shop:3000/ftp&quot;,
+ &quot;http://juice-shop:3000/ftp/&quot;,
+ &quot;http://juice-shop:3000/ftp/acquisitions.md&quot;,
+ &quot;http://juice-shop:3000/ftp/announcement_encrypted.md&quot;
+]</pre></dd><dt>response excerpt</dt><dd><pre>HTTP/1.1 200 OK
+Access-Control-Allow-Origin: *
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Feature-Policy: payment &#x27;self&#x27;
+X-Recruiting: /#/jobs
+Accept-Ranges: bytes
+Cache-Control: public, max-age=0
+Last-Modified: Mon, 09 Nov 2026 21:58:04 GMT
+ETag: W/&quot;ea4-1a1c251821e&quot;
+Content-Type: text/html; charset=UTF-8
+Content-Length: 3748
+Vary: Accept-Encoding
+Date: Mon, 09 Nov 2026 22:12:13 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+
+&lt;!--
+  ~ Copyright (c) 2014-2024 Bjoern Kimminich &amp; the OWASP Juice Shop contributors.
+  ~ SPDX-License-Identifier: MIT
+  --&gt;&lt;!DOCTYPE html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;title&gt;OWASP Juice Shop&lt;/title&gt;
+  &lt;meta name=&quot;description&quot; content=&quot;Probably the most modern and sophisticated insecure web application&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;link id=&quot;favicon&quot; rel=&quot;icon&quot; type=&quot;image/x-icon&quot; href=&quot;assets/public/favicon_js.ico&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; type=&quot;text/css&quot; href=&quot;//cdnjs.cloudflare.com/ajax/libs/cookieconsent2/3.1.0/cookieconse</pre></dd><dt>affected url count</dt><dd><code>130</code></dd></dl><p><b>How to fix</b></p><p>Ensure that sensitive data is not available in an unauthenticated manner (using IP address white-listing, for instance).
+Configure the &quot;Access-Control-Allow-Origin&quot; HTTP header to a more restrictive set of domains, or remove all CORS headers entirely, to allow the web browser to enforce the Same Origin Policy (SOP) in a more restrictive manner.</p><p><b>How to verify</b></p><p>Reported automatically by OWASP ZAP and not yet proven. Repeat the request above (for example in ZAP, Burp or curl), check whether the behaviour really allows an attack, then mark the finding &#x27;confirmed&#x27; or &#x27;false_positive&#x27;. Reference: https://vulncat.fortify.com/en/detail?category=HTML5&amp;subcategory=Overly%20Permissive%20CORS%20Policy</p></div><div class='finding' style='border-left-color:#d97706'><h3><span class='sev' style='background:#d97706'>medium</span> Missing Anti-clickjacking Header</h3><dl><dt>Where</dt><dd><code>http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Njff&amp;sid=flMB0lyu64tGG_SFAAAG</code> · parameter <code>x-frame-options</code></dd><dt>Found by</dt><dd>OWASP ZAP · tool confidence medium</dd><dt>Classification</dt><dd>CWE-1021 · A05:2021-Security Misconfiguration</dd></dl><p><b>How to reproduce</b></p><pre>1. Send POST http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Njff&amp;sid=flMB0lyu64tGG_SFAAAG
+2. Compare with a normal request: the difference is what ZAP flagged (rule 10020).</pre><p><b>Evidence</b></p><dl><dt>url</dt><dd><pre>http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Njff&amp;sid=flMB0lyu64tGG_SFAAAG</pre></dd><dt>method</dt><dd><code>POST</code></dd><dt>request</dt><dd><pre>POST http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Njff&amp;sid=flMB0lyu64tGG_SFAAAG HTTP/1.1
+host: juice-shop:3000
+User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0
+Accept: */*
+Accept-Language: en-US,en;q=0.5
+Content-type: text/plain;charset=UTF-8
+Content-Length: 2
+Origin: http://juice-shop:3000
+Connection: keep-alive
+Referer: http://juice-shop:3000/
+
+40</pre></dd><dt>zap rule</dt><dd><code>Missing Anti-clickjacking Header</code></dd><dt>parameter</dt><dd><code>x-frame-options</code></dd><dt>plugin id</dt><dd><code>10020</code></dd><dt>affected urls</dt><dd><pre>[
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Njff&amp;sid=flMB0lyu64tGG_SFAAAG&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NkDx&amp;sid=WHsbaMPwhcji_BWfAAAI&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NlHz&amp;sid=xYlE15XpEZkD_TW4AAAK&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NmUM&amp;sid=jFk7SQV933_4G7i7AAAM&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Nn9p&amp;sid=DlH5tp_w_v18WX6XAAAO&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NnyH&amp;sid=ATek_11oAvh8Q9DHAAAR&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Nnz4&amp;sid=loiucb4n--rtkk5FAAAQ&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NpG2&amp;sid=Tjeoh3_qivgKm518AAAU&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NqfW&amp;sid=LOvxBCjvUZYKhkO3AAAW&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NqfX&amp;sid=I7bhNJKJIPF9TAXaAAAX&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NsIw&amp;sid=NZrGhCOp946uGs4oAAAa&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NsKM&amp;sid=bwzxYQhT7O5h4fnoAAAb&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Nsd6&amp;sid=SRK5GFd3TdMltTYpAAAf&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NseV&amp;sid=yp8Ui3Fn01oxezDLAAAc&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Nt6P&amp;sid=bwzxYQhT7O5h4fnoAAAb&quot;
+]</pre></dd><dt>response excerpt</dt><dd><pre>HTTP/1.1 200 OK
+Access-Control-Allow-Origin: http://localhost:4200
+Vary: Origin
+Content-Type: text/html
+Content-Length: 2
+Date: Mon, 09 Nov 2026 22:12:38 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+
+ok</pre></dd><dt>affected url count</dt><dd><code>15</code></dd></dl><p><b>How to fix</b></p><p>Modern Web browsers support the Content-Security-Policy and X-Frame-Options HTTP headers. Ensure one of them is set on all web pages returned by your site/app.
+If you expect the page to be framed only by pages on your server (e.g. it&#x27;s part of a FRAMESET) then you&#x27;ll want to use SAMEORIGIN, otherwise if you never expect the page to be framed, you should use DENY. Alternatively consider implementing Content Security Policy&#x27;s &quot;frame-ancestors&quot; directive.</p><p><b>How to verify</b></p><p>Reported automatically by OWASP ZAP and not yet proven. Repeat the request above (for example in ZAP, Burp or curl), check whether the behaviour really allows an attack, then mark the finding &#x27;confirmed&#x27; or &#x27;false_positive&#x27;. Reference: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Frame-Options</p></div><div class='finding' style='border-left-color:#d97706'><h3><span class='sev' style='background:#d97706'>medium</span> Session ID in URL Rewrite</h3><dl><dt>Where</dt><dd><code>http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Njfg&amp;sid=flMB0lyu64tGG_SFAAAG</code> · parameter <code>sid</code></dd><dt>Found by</dt><dd>OWASP ZAP · tool confidence high</dd><dt>Classification</dt><dd>CWE-598 · A01:2021-Broken Access Control</dd></dl><p><b>How to reproduce</b></p><pre>1. Send GET http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Njfg&amp;sid=flMB0lyu64tGG_SFAAAG
+2. Look in the response for: flMB0lyu64tGG_SFAAAG
+3. Compare with a normal request: the difference is what ZAP flagged (rule 3).</pre><p><b>Evidence</b></p><dl><dt>url</dt><dd><pre>http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Njfg&amp;sid=flMB0lyu64tGG_SFAAAG</pre></dd><dt>method</dt><dd><code>GET</code></dd><dt>request</dt><dd><pre>GET http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Njfg&amp;sid=flMB0lyu64tGG_SFAAAG HTTP/1.1
+host: juice-shop:3000
+User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0
+Accept: */*
+Accept-Language: en-US,en;q=0.5
+Connection: keep-alive
+Referer: http://juice-shop:3000/
+
+</pre></dd><dt>evidence</dt><dd><code>flMB0lyu64tGG_SFAAAG</code></dd><dt>zap rule</dt><dd><code>Session ID in URL Rewrite</code></dd><dt>parameter</dt><dd><code>sid</code></dd><dt>plugin id</dt><dd><code>3</code></dd><dt>affected urls</dt><dd><pre>[
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Njff&amp;sid=flMB0lyu64tGG_SFAAAG&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Njfg&amp;sid=flMB0lyu64tGG_SFAAAG&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Njgb&amp;sid=flMB0lyu64tGG_SFAAAG&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NkD-&amp;sid=WHsbaMPwhcji_BWfAAAI&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NkDx&amp;sid=WHsbaMPwhcji_BWfAAAI&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NkEq&amp;sid=WHsbaMPwhcji_BWfAAAI&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NlHz&amp;sid=xYlE15XpEZkD_TW4AAAK&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NlI0&amp;sid=xYlE15XpEZkD_TW4AAAK&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NlLo&amp;sid=xYlE15XpEZkD_TW4AAAK&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NmUM&amp;sid=jFk7SQV933_4G7i7AAAM&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NmUR&amp;sid=jFk7SQV933_4G7i7AAAM&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Nmfb&amp;sid=jFk7SQV933_4G7i7AAAM&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Nn9p&amp;sid=DlH5tp_w_v18WX6XAAAO&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NnAC&amp;sid=DlH5tp_w_v18WX6XAAAO&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NnEr&amp;sid=DlH5tp_w_v18WX6XAAAO&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NnyH&amp;sid=ATek_11oAvh8Q9DHAAAR&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NnyM&amp;sid=ATek_11oAvh8Q9DHAAAR&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Nnz4&amp;sid=loiucb4n--rtkk5FAAAQ&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NnzD&amp;sid=loiucb4n--rtkk5FAAAQ&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72No0Y&amp;sid=ATek_11oAvh8Q9DHAAAR&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72No5D&amp;sid=loiucb4n--rtkk5FAAAQ&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NpG2&amp;sid=Tjeoh3_qivgKm518AAAU&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NpGA&amp;sid=Tjeoh3_qivgKm518AAAU&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NpU7&amp;sid=Tjeoh3_qivgKm518AAAU&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NqfW&amp;sid=LOvxBCjvUZYKhkO3AAAW&quot;
+]</pre></dd><dt>response excerpt</dt><dd><pre>HTTP/1.1 200 OK
+Access-Control-Allow-Origin: http://localhost:4200
+Vary: Origin
+Content-Type: text/plain; charset=UTF-8
+Content-Length: 32
+Date: Mon, 09 Nov 2026 22:12:38 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+
+40{&quot;sid&quot;:&quot;KPB_Yg3PHK5hYUMwAAAH&quot;}</pre></dd><dt>affected url count</dt><dd><code>57</code></dd></dl><p><b>How to fix</b></p><p>For secure content, put session ID in a cookie. To be even more secure consider using a combination of cookie and URL rewrite.</p><p><b>How to verify</b></p><p>Reported automatically by OWASP ZAP and not yet proven. Repeat the request above (for example in ZAP, Burp or curl), check whether the behaviour really allows an attack, then mark the finding &#x27;confirmed&#x27; or &#x27;false_positive&#x27;. Reference: https://seclists.org/webappsec/2002/q4/111</p></div><div class='finding' style='border-left-color:#0284c7'><h3><span class='sev' style='background:#0284c7'>low</span> Cross-Domain JavaScript Source File Inclusion</h3><dl><dt>Where</dt><dd><code>http://juice-shop:3000/</code> · parameter <code>//cdnjs.cloudflare.com/ajax/libs/jquery/2.2.4/jquery.min.js</code></dd><dt>Found by</dt><dd>OWASP ZAP · tool confidence medium</dd><dt>Classification</dt><dd>CWE-829 · A08:2021-Software and Data Integrity Failures</dd></dl><p><b>How to reproduce</b></p><pre>1. Send GET http://juice-shop:3000/
+2. Look in the response for: &lt;script src=&quot;//cdnjs.cloudflare.com/ajax/libs/jquery/2.2.4/jquery.min.js&quot;&gt;&lt;/script&gt;
+3. Compare with a normal request: the difference is what ZAP flagged (rule 10017).</pre><p><b>Evidence</b></p><dl><dt>url</dt><dd><code>http://juice-shop:3000/</code></dd><dt>method</dt><dd><code>GET</code></dd><dt>request</dt><dd><pre>GET http://juice-shop:3000/ HTTP/1.1
+host: juice-shop:3000
+user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36
+pragma: no-cache
+cache-control: no-cache
+
+</pre></dd><dt>evidence</dt><dd><code>&lt;script src=&quot;//cdnjs.cloudflare.com/ajax/libs/jquery/2.2.4/jquery.min.js&quot;&gt;&lt;/script&gt;</code></dd><dt>zap rule</dt><dd><code>Cross-Domain JavaScript Source File Inclusion</code></dd><dt>parameter</dt><dd><code>//cdnjs.cloudflare.com/ajax/libs/jquery/2.2.4/jquery.min.js</code></dd><dt>plugin id</dt><dd><code>10017</code></dd><dt>affected urls</dt><dd><pre>[
+ &quot;http://juice-shop:3000/&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/assets/public/assets/public/favicon_js.ico&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/assets/public/favicon_js.ico&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/assets/public/main.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/assets/public/polyfills.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/assets/public/runtime.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/assets/public/styles.css&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/assets/public/vendor.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/favicon_js.ico&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/main.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/polyfills.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/runtime.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/styles.css&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/vendor.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/favicon_js.ico&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/main.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/polyfills.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/runtime.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/styles.css&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/vendor.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/fileServer.js:39:13&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/fileServer.js:55:18&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/main.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/polyfills.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/runtime.js&quot;
+]</pre></dd><dt>response excerpt</dt><dd><pre>HTTP/1.1 200 OK
+Access-Control-Allow-Origin: *
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Feature-Policy: payment &#x27;self&#x27;
+X-Recruiting: /#/jobs
+Accept-Ranges: bytes
+Cache-Control: public, max-age=0
+Last-Modified: Mon, 09 Nov 2026 21:58:04 GMT
+ETag: W/&quot;ea4-1a1c251821e&quot;
+Content-Type: text/html; charset=UTF-8
+Content-Length: 3748
+Vary: Accept-Encoding
+Date: Mon, 09 Nov 2026 22:12:13 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+
+...on&quot; rel=&quot;icon&quot; type=&quot;image/x-icon&quot; href=&quot;assets/public/favicon_js.ico&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; type=&quot;text/css&quot; href=&quot;//cdnjs.cloudflare.com/ajax/libs/cookieconsent2/3.1.0/cookieconsent.min.css&quot;&gt;
+  &lt;script src=&quot;//cdnjs.cloudflare.com/ajax/libs/cookieconsent2/3.1.0/cookieconsent.min.js&quot;&gt;&lt;/script&gt;
+  &lt;script src=&quot;//cdnjs.cloudflare.com/ajax/libs/jquery/2.2.4/jquery.min.js&quot;&gt;&lt;/script&gt;
+  &lt;script&gt;
+    window.addEventListener(&quot;load&quot;, function(){
+      window.cookieconsent.initialise({
+        &quot;palette&quot;: {
+          &quot;popup&quot;: { &quot;background&quot;: &quot;var(--theme-primary)&quot;, &quot;text&quot;: &quot;var(--theme-text)&quot; },
+          &quot;button&quot;: { &quot;background&quot;: &quot;var(--theme-accent)&quot;, &quot;text&quot;: &quot;var(--theme-text)&quot; }
+</pre></dd><dt>affected url count</dt><dd><code>84</code></dd></dl><p><b>How to fix</b></p><p>Ensure JavaScript source files are loaded from only trusted sources, and the sources can&#x27;t be controlled by end users of the application.</p><p><b>How to verify</b></p><p>Reported automatically by OWASP ZAP and not yet proven. Repeat the request above (for example in ZAP, Burp or curl), check whether the behaviour really allows an attack, then mark the finding &#x27;confirmed&#x27; or &#x27;false_positive&#x27;.</p></div><div class='finding' style='border-left-color:#0284c7'><h3><span class='sev' style='background:#0284c7'>low</span> Cross-Domain JavaScript Source File Inclusion</h3><dl><dt>Where</dt><dd><code>http://juice-shop:3000/</code> · parameter <code>//cdnjs.cloudflare.com/ajax/libs/cookieconsent2/3.1.0/cookieconsent.min.js</code></dd><dt>Found by</dt><dd>OWASP ZAP · tool confidence medium</dd><dt>Classification</dt><dd>CWE-829 · A08:2021-Software and Data Integrity Failures</dd></dl><p><b>How to reproduce</b></p><pre>1. Send GET http://juice-shop:3000/
+2. Look in the response for: &lt;script src=&quot;//cdnjs.cloudflare.com/ajax/libs/cookieconsent2/3.1.0/cookieconsent.min.js&quot;&gt;&lt;/script&gt;
+3. Compare with a normal request: the difference is what ZAP flagged (rule 10017).</pre><p><b>Evidence</b></p><dl><dt>url</dt><dd><code>http://juice-shop:3000/</code></dd><dt>method</dt><dd><code>GET</code></dd><dt>request</dt><dd><pre>GET http://juice-shop:3000/ HTTP/1.1
+host: juice-shop:3000
+user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36
+pragma: no-cache
+cache-control: no-cache
+
+</pre></dd><dt>evidence</dt><dd><pre>&lt;script src=&quot;//cdnjs.cloudflare.com/ajax/libs/cookieconsent2/3.1.0/cookieconsent.min.js&quot;&gt;&lt;/script&gt;</pre></dd><dt>zap rule</dt><dd><code>Cross-Domain JavaScript Source File Inclusion</code></dd><dt>parameter</dt><dd><code>//cdnjs.cloudflare.com/ajax/libs/cookieconsent2/3.1.0/cookieconsent.min.js</code></dd><dt>plugin id</dt><dd><code>10017</code></dd><dt>affected urls</dt><dd><pre>[
+ &quot;http://juice-shop:3000/&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/assets/public/assets/public/favicon_js.ico&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/assets/public/favicon_js.ico&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/assets/public/main.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/assets/public/polyfills.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/assets/public/runtime.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/assets/public/styles.css&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/assets/public/vendor.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/favicon_js.ico&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/main.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/polyfills.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/runtime.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/styles.css&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/assets/public/vendor.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/favicon_js.ico&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/main.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/polyfills.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/runtime.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/styles.css&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/assets/public/vendor.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/fileServer.js:39:13&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/fileServer.js:55:18&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/main.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/polyfills.js&quot;,
+ &quot;http://juice-shop:3000/juice-shop/build/routes/runtime.js&quot;
+]</pre></dd><dt>response excerpt</dt><dd><pre>HTTP/1.1 200 OK
+Access-Control-Allow-Origin: *
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Feature-Policy: payment &#x27;self&#x27;
+X-Recruiting: /#/jobs
+Accept-Ranges: bytes
+Cache-Control: public, max-age=0
+Last-Modified: Mon, 09 Nov 2026 21:58:04 GMT
+ETag: W/&quot;ea4-1a1c251821e&quot;
+Content-Type: text/html; charset=UTF-8
+Content-Length: 3748
+Vary: Accept-Encoding
+Date: Mon, 09 Nov 2026 22:12:13 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+
+...pplication&quot;&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+  &lt;link id=&quot;favicon&quot; rel=&quot;icon&quot; type=&quot;image/x-icon&quot; href=&quot;assets/public/favicon_js.ico&quot;&gt;
+  &lt;link rel=&quot;stylesheet&quot; type=&quot;text/css&quot; href=&quot;//cdnjs.cloudflare.com/ajax/libs/cookieconsent2/3.1.0/cookieconsent.min.css&quot;&gt;
+  &lt;script src=&quot;//cdnjs.cloudflare.com/ajax/libs/cookieconsent2/3.1.0/cookieconsent.min.js&quot;&gt;&lt;/script&gt;
+  &lt;script src=&quot;//cdnjs.cloudflare.com/ajax/libs/jquery/2.2.4/jquery.min.js&quot;&gt;&lt;/script&gt;
+  &lt;script&gt;
+    window.addEventListener(&quot;load&quot;, function(){
+      window.cookieconsent.initialise({
+        &quot;palette&quot;: {
+          &quot;popup&quot;: { &quot;background&quot;: &quot;var(--theme-primary)&quot;, &quot;text&quot;: &quot;var(--theme-text)&quot; },
+   </pre></dd><dt>affected url count</dt><dd><code>84</code></dd></dl><p><b>How to fix</b></p><p>Ensure JavaScript source files are loaded from only trusted sources, and the sources can&#x27;t be controlled by end users of the application.</p><p><b>How to verify</b></p><p>Reported automatically by OWASP ZAP and not yet proven. Repeat the request above (for example in ZAP, Burp or curl), check whether the behaviour really allows an attack, then mark the finding &#x27;confirmed&#x27; or &#x27;false_positive&#x27;.</p></div><div class='finding' style='border-left-color:#0284c7'><h3><span class='sev' style='background:#0284c7'>low</span> Private IP Disclosure</h3><dl><dt>Where</dt><dd><code>http://juice-shop:3000/rest/admin/application-configuration</code></dd><dt>Found by</dt><dd>OWASP ZAP · tool confidence medium</dd><dt>Classification</dt><dd>CWE-497 · A01:2021-Broken Access Control</dd></dl><p><b>How to reproduce</b></p><pre>1. Send GET http://juice-shop:3000/rest/admin/application-configuration
+2. Look in the response for: 192.168.99.100:3000
+3. Compare with a normal request: the difference is what ZAP flagged (rule 2).</pre><p><b>Evidence</b></p><dl><dt>url</dt><dd><code>http://juice-shop:3000/rest/admin/application-configuration</code></dd><dt>method</dt><dd><code>GET</code></dd><dt>request</dt><dd><pre>GET http://juice-shop:3000/rest/admin/application-configuration HTTP/1.1
+host: juice-shop:3000
+User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0
+Accept: application/json, text/plain, */*
+Accept-Language: en-US,en;q=0.5
+Connection: keep-alive
+Referer: http://juice-shop:3000/
+
+</pre></dd><dt>evidence</dt><dd><code>192.168.99.100:3000</code></dd><dt>zap rule</dt><dd><code>Private IP Disclosure</code></dd><dt>plugin id</dt><dd><code>2</code></dd><dt>other info</dt><dd><pre>192.168.99.100:3000
+192.168.99.100:4200
+</pre></dd><dt>response excerpt</dt><dd><pre>HTTP/1.1 200 OK
+Access-Control-Allow-Origin: *
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Feature-Policy: payment &#x27;self&#x27;
+X-Recruiting: /#/jobs
+Content-Type: application/json; charset=utf-8
+Content-Length: 21532
+ETag: W/&quot;541c-cJ6KEVjs/PJ18gJEiDc6F1LeTqw&quot;
+Vary: Accept-Encoding
+Date: Mon, 09 Nov 2026 22:12:38 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+
+...t:3000&quot;,&quot;proxy&quot;:&quot;https://local3000.owasp-juice.shop&quot;},{&quot;uri&quot;:&quot;http://127.0.0.1:3000&quot;,&quot;proxy&quot;:&quot;https://local3000.owasp-juice.shop&quot;},{&quot;uri&quot;:&quot;http://localhost:4200&quot;,&quot;proxy&quot;:&quot;https://local4200.owasp-juice.shop&quot;},{&quot;uri&quot;:&quot;http://127.0.0.1:4200&quot;,&quot;proxy&quot;:&quot;https://local4200.owasp-juice.shop&quot;},{&quot;uri&quot;:&quot;http://192.168.99.100:3000&quot;,&quot;proxy&quot;:&quot;https://localmac.owasp-juice.shop&quot;},{&quot;uri&quot;:&quot;http://192.168.99.100:4200&quot;,&quot;proxy&quot;:&quot;https://localmac.owasp-juice.shop&quot;},{&quot;uri&quot;:&quot;http://penguin.termina.linux.test:3000&quot;,&quot;proxy&quot;:&quot;https://localchromeos.owasp-juice.shop&quot;},{&quot;uri&quot;:&quot;http://penguin.termina.linux.test:4200&quot;,&quot;proxy&quot;:&quot;https://localchro</pre></dd></dl><p><b>How to fix</b></p><p>Remove the private IP address from the HTTP response body. For comments, use JSP/ASP/PHP comment instead of HTML/JavaScript comment which can be seen by client browsers.</p><p><b>How to verify</b></p><p>Reported automatically by OWASP ZAP and not yet proven. Repeat the request above (for example in ZAP, Burp or curl), check whether the behaviour really allows an attack, then mark the finding &#x27;confirmed&#x27; or &#x27;false_positive&#x27;. Reference: https://datatracker.ietf.org/doc/html/rfc1918</p></div><div class='finding' style='border-left-color:#0284c7'><h3><span class='sev' style='background:#0284c7'>low</span> Timestamp Disclosure - Unix</h3><dl><dt>Where</dt><dd><code>http://juice-shop:3000/main.js</code></dd><dt>Found by</dt><dd>OWASP ZAP · tool confidence low</dd><dt>Classification</dt><dd>CWE-497 · A01:2021-Broken Access Control</dd></dl><p><b>How to reproduce</b></p><pre>1. Send GET http://juice-shop:3000/main.js
+2. Look in the response for: 1734944650
+3. Compare with a normal request: the difference is what ZAP flagged (rule 10096).</pre><p><b>Evidence</b></p><dl><dt>url</dt><dd><code>http://juice-shop:3000/main.js</code></dd><dt>method</dt><dd><code>GET</code></dd><dt>request</dt><dd><pre>GET http://juice-shop:3000/main.js HTTP/1.1
+host: juice-shop:3000
+user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36
+pragma: no-cache
+cache-control: no-cache
+referer: http://juice-shop:3000/
+
+</pre></dd><dt>evidence</dt><dd><code>1734944650</code></dd><dt>zap rule</dt><dd><code>Timestamp Disclosure - Unix</code></dd><dt>plugin id</dt><dd><code>10096</code></dd><dt>other info</dt><dd><code>1734944650, which evaluates to: 2024-12-23 09:04:10.</code></dd><dt>affected urls</dt><dd><pre>[
+ &quot;http://juice-shop:3000/main.js&quot;,
+ &quot;http://juice-shop:3000/rest/admin/application-configuration&quot;,
+ &quot;http://juice-shop:3000/rest/products/search?q=&quot;
+]</pre></dd><dt>response excerpt</dt><dd><pre>HTTP/1.1 200 OK
+Access-Control-Allow-Origin: *
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Feature-Policy: payment &#x27;self&#x27;
+X-Recruiting: /#/jobs
+Accept-Ranges: bytes
+Cache-Control: public, max-age=0
+Last-Modified: Mon, 09 Sep 2024 15:54:02 GMT
+ETag: W/&quot;6f708-191d77df590&quot;
+Content-Type: application/javascript; charset=UTF-8
+Content-Length: 456456
+Vary: Accept-Encoding
+Date: Mon, 09 Nov 2026 22:12:29 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+
+...Z(0,&quot;a&quot;,31)(1,&quot;button&quot;,32)(2,&quot;mat-icon&quot;,33),t._uU(3,&quot;thumb_up&quot;),t.qZA()()()),2&amp;n){const e=t.oxw();t.Q6J(&quot;href&quot;,&quot;https://docs.google.com/forms/d/e/1FAIpQLSdaNEuz0dzFA2sexCa0AJ4QOb2OYdEL04eQOLFD2Y4T-BW6ag/viewform?usp=pp_url&amp;entry.384948954=&quot;+e.dialogData.name+&quot;&amp;entry.435235279=Coding+Challenge&amp;entry.1734944650=Yes&quot;,t.LSH)}}function Nl(n,i){if(1&amp;n&amp;&amp;(t.TgZ(0,&quot;a&quot;,31)(1,&quot;button&quot;,32)(2,&quot;mat-icon&quot;,34),t._uU(3,&quot;thumb_down&quot;),t.qZA()()()),2&amp;n){const e=t.oxw();t.Q6J(&quot;href&quot;,&quot;https://docs.google.com/forms/d/e/1FAIpQLSdaNEuz0dzFA2sexCa0AJ4QOb2OYdEL04eQOLFD2Y4T-BW6ag/viewform?usp=pp_url&amp;entry.384948954=&quot;+e.dialogData.</pre></dd><dt>affected url count</dt><dd><code>3</code></dd></dl><p><b>How to fix</b></p><p>Manually confirm that the timestamp data is not sensitive, and that the data cannot be aggregated to disclose exploitable patterns.</p><p><b>How to verify</b></p><p>Reported automatically by OWASP ZAP and not yet proven. Repeat the request above (for example in ZAP, Burp or curl), check whether the behaviour really allows an attack, then mark the finding &#x27;confirmed&#x27; or &#x27;false_positive&#x27;. Reference: https://cwe.mitre.org/data/definitions/200.html</p></div><div class='finding' style='border-left-color:#0284c7'><h3><span class='sev' style='background:#0284c7'>low</span> X-Content-Type-Options Header Missing</h3><dl><dt>Where</dt><dd><code>http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Njdb</code> · parameter <code>x-content-type-options</code></dd><dt>Found by</dt><dd>OWASP ZAP · tool confidence medium</dd><dt>Classification</dt><dd>CWE-693 · A05:2021-Security Misconfiguration</dd></dl><p><b>How to reproduce</b></p><pre>1. Send GET http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Njdb
+2. Compare with a normal request: the difference is what ZAP flagged (rule 10021).</pre><p><b>Evidence</b></p><dl><dt>url</dt><dd><code>http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Njdb</code></dd><dt>method</dt><dd><code>GET</code></dd><dt>request</dt><dd><pre>GET http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Njdb HTTP/1.1
+host: juice-shop:3000
+User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0
+Accept: */*
+Accept-Language: en-US,en;q=0.5
+Connection: keep-alive
+Referer: http://juice-shop:3000/
+
+</pre></dd><dt>zap rule</dt><dd><code>X-Content-Type-Options Header Missing</code></dd><dt>parameter</dt><dd><code>x-content-type-options</code></dd><dt>plugin id</dt><dd><code>10021</code></dd><dt>other info</dt><dd><pre>This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.
+At &quot;High&quot; threshold this scan rule will not alert on client or server error responses.</pre></dd><dt>affected urls</dt><dd><pre>[
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Njdb&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Njff&amp;sid=flMB0lyu64tGG_SFAAAG&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Njfg&amp;sid=flMB0lyu64tGG_SFAAAG&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Njgb&amp;sid=flMB0lyu64tGG_SFAAAG&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NkBE&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NkD-&amp;sid=WHsbaMPwhcji_BWfAAAI&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NkDx&amp;sid=WHsbaMPwhcji_BWfAAAI&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NkEq&amp;sid=WHsbaMPwhcji_BWfAAAI&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NlCF&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NlHz&amp;sid=xYlE15XpEZkD_TW4AAAK&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NlI0&amp;sid=xYlE15XpEZkD_TW4AAAK&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NlLo&amp;sid=xYlE15XpEZkD_TW4AAAK&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NmLc&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NmUM&amp;sid=jFk7SQV933_4G7i7AAAM&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NmUR&amp;sid=jFk7SQV933_4G7i7AAAM&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Nmfb&amp;sid=jFk7SQV933_4G7i7AAAM&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NmrH&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Nn9p&amp;sid=DlH5tp_w_v18WX6XAAAO&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NnAC&amp;sid=DlH5tp_w_v18WX6XAAAO&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NnEr&amp;sid=DlH5tp_w_v18WX6XAAAO&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Nnho&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NnlY&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NnyH&amp;sid=ATek_11oAvh8Q9DHAAAR&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NnyM&amp;sid=ATek_11oAvh8Q9DHAAAR&quot;,
+ &quot;http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Nnz4&amp;sid=loiucb4n--rtkk5FAAAQ&quot;
+]</pre></dd><dt>response excerpt</dt><dd><pre>HTTP/1.1 200 OK
+Access-Control-Allow-Origin: http://localhost:4200
+Vary: Origin
+Content-Type: text/plain; charset=UTF-8
+Content-Length: 96
+Date: Mon, 09 Nov 2026 22:12:38 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+
+0{&quot;sid&quot;:&quot;flMB0lyu64tGG_SFAAAG&quot;,&quot;upgrades&quot;:[&quot;websocket&quot;],&quot;pingInterval&quot;:25000,&quot;pingTimeout&quot;:5000}</pre></dd><dt>affected url count</dt><dd><code>57</code></dd></dl><p><b>How to fix</b></p><p>Ensure that the application/web server sets the Content-Type header appropriately, and that it sets the X-Content-Type-Options header to &#x27;nosniff&#x27; for all web pages.
+If possible, ensure that the end user uses a standards-compliant and modern web browser that does not perform MIME-sniffing at all, or that can be directed by the web application/web server to not perform MIME-sniffing.</p><p><b>How to verify</b></p><p>Reported automatically by OWASP ZAP and not yet proven. Repeat the request above (for example in ZAP, Burp or curl), check whether the behaviour really allows an attack, then mark the finding &#x27;confirmed&#x27; or &#x27;false_positive&#x27;. Reference: https://learn.microsoft.com/en-us/previous-versions/windows/internet-explorer/ie-developer/compatibility/gg622941(v=vs.85)</p></div><h3 style='margin-top:18px'>Informational notes (15)</h3><p class='muted'>Useful observations that are not vulnerabilities by themselves.</p><table><tr><th>Severity</th><th>Note</th><th>Where</th></tr><tr><td><span class='sev' style='background:#64748b'>info</span></td><td>Information Disclosure - Suspicious Comments</td><td><code>http://juice-shop:3000/main.js</code></td></tr><tr><td><span class='sev' style='background:#64748b'>info</span></td><td>Modern Web Application</td><td><code>http://juice-shop:3000/</code></td></tr><tr><td><span class='sev' style='background:#64748b'>info</span></td><td>No Referrer-Policy header</td><td><code>http://juice-shop:3000/</code></td></tr><tr><td><span class='sev' style='background:#64748b'>info</span></td><td>User Agent Fuzzer</td><td><code>http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72Nt6P&amp;sid=bwzxYQhT7O5h4fnoAAAb</code></td></tr><tr><td><span class='sev' style='background:#64748b'>info</span></td><td>User Agent Fuzzer</td><td><code>http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NseV&amp;sid=yp8Ui3Fn01oxezDLAAAc</code></td></tr><tr><td><span class='sev' style='background:#64748b'>info</span></td><td>User Agent Fuzzer</td><td><code>http://juice-shop:3000/assets/i18n</code></td></tr><tr><td><span class='sev' style='background:#64748b'>info</span></td><td>User Agent Fuzzer</td><td><code>http://juice-shop:3000/assets</code></td></tr><tr><td><span class='sev' style='background:#64748b'>info</span></td><td>User Agent Fuzzer</td><td><code>http://juice-shop:3000/assets/public</code></td></tr><tr><td><span class='sev' style='background:#64748b'>info</span></td><td>User Agent Fuzzer</td><td><code>http://juice-shop:3000/assets/public/images</code></td></tr><tr><td><span class='sev' style='background:#64748b'>info</span></td><td>User Agent Fuzzer</td><td><code>http://juice-shop:3000/assets/public/images/products</code></td></tr><tr><td><span class='sev' style='background:#64748b'>info</span></td><td>User Agent Fuzzer</td><td><code>http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NtC0&amp;sid=NZrGhCOp946uGs4oAAAa</code></td></tr><tr><td><span class='sev' style='background:#64748b'>info</span></td><td>User Agent Fuzzer</td><td><code>http://juice-shop:3000/socket.io/?EIO=4&amp;transport=websocket&amp;sid=yp8Ui3Fn01oxezDLAAAc</code></td></tr><tr><td><span class='sev' style='background:#64748b'>info</span></td><td>User Agent Fuzzer</td><td><code>http://juice-shop:3000/socket.io/?EIO=4&amp;transport=polling&amp;t=Q72NsP-</code></td></tr><tr><td><span class='sev' style='background:#64748b'>info</span></td><td>User Agent Fuzzer</td><td><code>http://juice-shop:3000/rest/languages</code></td></tr><tr><td><span class='sev' style='background:#64748b'>info</span></td><td>robots.txt lists paths the site wants hidden</td><td><code>http://juice-shop:3000/robots.txt</code></td></tr></table><h3 style='margin-top:18px'>Checked and dismissed (false positives) (0)</h3><p class='muted'>A person checked these and decided they are not real problems. They are not counted above.</p><p class='muted'>None.</p><h2>Browser tests</h2><p>46 automated browser tests: <span class='ok'>45 passed</span>, <span class='bad'>1 failed</span>, 0 errors, 0 skipped. Pass rate: <b>98%</b>.</p><h3 style='margin-top:12px'>Failed tests</h3><div class='finding' style='border-left-color:#dc2626'><h3>The start page raises no uncaught JavaScript errors, even with third-party resources unavailable.</h3><p class='muted small'>availability · edge</p><pre>Failed: The page throws uncaught JavaScript errors when third-party resources are unavailable. Blocked (outside the target): [&#x27;http://cdnjs.cloudflare.com/ajax/libs/cookieconsent2/3.1.0/cookieconsent.min.css&#x27;, &#x27;http://cdnjs.cloudflare.com/ajax/libs/cookieconsent2/3.1.0/cookieconsent.min.js&#x27;, &#x27;http://cdnjs.cloudflare.com/ajax/libs/jquery/2.2.4/jquery.min.js&#x27;]. Errors: [&quot;Cannot read properties of undefined (reading &#x27;initialise&#x27;)&quot;]. Users behind a privacy blocker or during a CDN outage would hit the same errors; the page also depends on code it does not control (supply-chain risk).</pre></div><h3 style='margin-top:12px'>All tests</h3><table><tr><th>Test</th><th>Area</th><th>Result</th></tr><tr><td>The start page raises no uncaught JavaScript errors, even with third-party resources unavailable.</td><td>availability</td><td class='bad'>failed</td></tr><tr><td>The start page answers without an HTTP error and has a page title.</td><td>availability</td><td class='ok'>passed</td></tr><tr><td>No script, style, image or API call made by the start page fails with a 5xx server error.</td><td>availability</td><td class='ok'>passed</td></tr><tr><td>Requesting a page that does not exist gives a normal &#x27;not found&#x27; answer, not a server crash (5xx).</td><td>availability</td><td class='ok'>passed</td></tr><tr><td>Extra spaces around the email never log in a *different* account; either it logs in the same user or it fails.</td><td>login</td><td class='ok'>passed</td></tr><tr><td>With both fields empty, the login button is disabled.</td><td>login</td><td class='ok'>passed</td></tr><tr><td>If either the email or the password is empty, the login button stays disabled.</td><td>login</td><td class='ok'>passed</td></tr><tr><td>If either the email or the password is empty, the login button stays disabled.</td><td>login</td><td class='ok'>passed</td></tr><tr><td>An unknown email gets the same message as a wrong password, so attackers cannot discover accounts.</td><td>login</td><td class='ok'>passed</td></tr><tr><td>A registered user can log in and sees their email in the account menu.</td><td>login</td><td class='ok'>passed</td></tr><tr><td>A wrong password shows an error and does not log the user in.</td><td>login</td><td class='ok'>passed</td></tr><tr><td>The browser&#x27;s Back button returns from one screen to the one before it.</td><td>navigation</td><td class='ok'>passed</td></tr><tr><td>Each main screen opens directly from its address and shows the expected heading.</td><td>navigation</td><td class='ok'>passed</td></tr><tr><td>Each main screen opens directly from its address and shows the expected heading.</td><td>navigation</td><td class='ok'>passed</td></tr><tr><td>Each main screen opens directly from its address and shows the expected heading.</td><td>navigation</td><td class='ok'>passed</td></tr><tr><td>Each main screen opens directly from its address and shows the expected heading.</td><td>navigation</td><td class='ok'>passed</td></tr><tr><td>Each main screen opens directly from its address and shows the expected heading.</td><td>navigation</td><td class='ok'>passed</td></tr><tr><td>An address that matches no screen still shows the application (not an empty white page).</td><td>navigation</td><td class='ok'>passed</td></tr><tr><td>Registering an email that already has an account is refused.</td><td>registration</td><td class='ok'>passed</td></tr><tr><td>With every field empty, the register button is disabled.</td><td>registration</td><td class='ok'>passed</td></tr><tr><td>An email address without the right format blocks registration and shows an error.</td><td>registration</td><td class='ok'>passed</td></tr><tr><td>An email address without the right format blocks registration and shows an error.</td><td>registration</td><td class='ok'>passed</td></tr><tr><td>An email address without the right format blocks registration and shows an error.</td><td>registration</td><td class='ok'>passed</td></tr><tr><td>An email address without the right format blocks registration and shows an error.</td><td>registration</td><td class='ok'>passed</td></tr><tr><td>If the repeated password differs, registration is blocked with an error.</td><td>registration</td><td class='ok'>passed</td></tr><tr><td>A complete, valid form registers the user and sends them to the login page.</td><td>registration</td><td class='ok'>passed</td></tr><tr><td>Passwords must be 5 to 40 characters: the values on and just outside each limit are checked.</td><td>registration</td><td class='ok'>passed</td></tr><tr><td>Passwords must be 5 to 40 characters: the values on and just outside each limit are checked.</td><td>registration</td><td class='ok'>passed</td></tr><tr><td>Passwords must be 5 to 40 characters: the values on and just outside each limit are checked.</td><td>registration</td><td class='ok'>passed</td></tr><tr><td>Passwords must be 5 to 40 characters: the values on and just outside each limit are checked.</td><td>registration</td><td class='ok'>passed</td></tr><tr><td>At this screen width the page is not wider than the screen (no sideways scrolling).</td><td>responsive</td><td class='ok'>passed</td></tr><tr><td>At this screen width the page is not wider than the screen (no sideways scrolling).</td><td>responsive</td><td class='ok'>passed</td></tr><tr><td>At this screen width the page is not wider than the screen (no sideways scrolling).</td><td>responsive</td><td class='ok'>passed</td></tr><tr><td>The page has a &lt;meta name=&quot;viewport&quot;&gt; tag so phones render it at device width.</td><td>responsive</td><td class='ok'>passed</td></tr><tr><td>Searching for &#x27;apple&#x27; lists products whose name contains &#x27;apple&#x27;.</td><td>search</td><td class='ok'>passed</td></tr><tr><td>&#x27;APPLE&#x27; and &#x27;apple&#x27; return the same products.</td><td>search</td><td class='ok'>passed</td></tr><tr><td>A query that matches nothing shows a &#x27;no results&#x27; message instead of an empty page.</td><td>search</td><td class='ok'>passed</td></tr><tr><td>Unusual search text causes no server error and no NEW JavaScript error compared to a normal search.</td><td>search</td><td class='ok'>passed</td></tr><tr><td>Unusual search text causes no server error and no NEW JavaScript error compared to a normal search.</td><td>search</td><td class='ok'>passed</td></tr><tr><td>Unusual search text causes no server error and no NEW JavaScript error compared to a normal search.</td><td>search</td><td class='ok'>passed</td></tr><tr><td>Unusual search text causes no server error and no NEW JavaScript error compared to a normal search.</td><td>search</td><td class='ok'>passed</td></tr><tr><td>Unusual search text causes no server error and no NEW JavaScript error compared to a normal search.</td><td>search</td><td class='ok'>passed</td></tr><tr><td>Logging out removes the session; after a reload the user is still logged out.</td><td>session</td><td class='ok'>passed</td></tr><tr><td>A separate browser (different user) is not logged in by someone else&#x27;s session.</td><td>session</td><td class='ok'>passed</td></tr><tr><td>A second tab in the same browser is logged in as the same user.</td><td>session</td><td class='ok'>passed</td></tr><tr><td>After logging in, reloading the page keeps the user logged in.</td><td>session</td><td class='ok'>passed</td></tr></table><h2>Website crawl</h2><p>17 pages checked · 5 error pages · average response 4 ms · 6 accessibility issues.</p><table><tr><th>Link</th><th>Problem</th><th>Detail</th><th>Found on</th></tr><tr><td><code>http://juice-shop:3000/ftp/coupons_2013.md.bak</code></td><td>broken (403)</td><td>HTTP 403</td><td><code>http://juice-shop:3000/ftp</code></td></tr><tr><td><code>http://juice-shop:3000/ftp/coupons_2013.md.bak</code></td><td>broken (403)</td><td>HTTP 403</td><td><code>http://juice-shop:3000/ftp/</code></td></tr><tr><td><code>http://juice-shop:3000/ftp/eastere.gg</code></td><td>broken (403)</td><td>HTTP 403</td><td><code>http://juice-shop:3000/ftp</code></td></tr><tr><td><code>http://juice-shop:3000/ftp/eastere.gg</code></td><td>broken (403)</td><td>HTTP 403</td><td><code>http://juice-shop:3000/ftp/</code></td></tr><tr><td><code>http://juice-shop:3000/ftp/encrypt.pyc</code></td><td>broken (403)</td><td>HTTP 403</td><td><code>http://juice-shop:3000/ftp</code></td></tr><tr><td><code>http://juice-shop:3000/ftp/encrypt.pyc</code></td><td>broken (403)</td><td>HTTP 403</td><td><code>http://juice-shop:3000/ftp/</code></td></tr><tr><td><code>http://juice-shop:3000/ftp/package.json.bak</code></td><td>broken (403)</td><td>HTTP 403</td><td><code>http://juice-shop:3000/ftp/</code></td></tr><tr><td><code>http://juice-shop:3000/ftp/package.json.bak</code></td><td>broken (403)</td><td>HTTP 403</td><td><code>http://juice-shop:3000/ftp</code></td></tr><tr><td><code>http://juice-shop:3000/ftp/suspicious_errors.yml</code></td><td>broken (403)</td><td>HTTP 403</td><td><code>http://juice-shop:3000/ftp</code></td></tr><tr><td><code>http://juice-shop:3000/ftp/suspicious_errors.yml</code></td><td>broken (403)</td><td>HTTP 403</td><td><code>http://juice-shop:3000/ftp/</code></td></tr></table><h2>Limitations</h2><ul><li>Automated testing finds many problems, but not all of them. A clean result does not prove a website is secure.</li><li>Suspected findings were reported by a tool and have not been proven. Each one needs a person to verify it.</li><li>Confirmed findings were either reproduced on an independent second check or verified by a person (see &#x27;verified&#x27;).</li><li>Active attack tests (OWASP ZAP) are only run against lab targets the owner controls.</li><li>Cookies, tokens, passwords and authorization headers were removed from the evidence in this report.</li></ul></main></body></html>

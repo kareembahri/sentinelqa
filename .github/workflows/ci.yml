@@ -23,8 +23,8 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -40,7 +40,7 @@ jobs:
         run: python -m pytest --junitxml=test-results/backend-junit.xml
       - name: Keep the test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: backend-test-results
           path: backend/test-results/
@@ -53,8 +53,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: "22.12.0"
           cache: npm
@@ -66,11 +66,18 @@ jobs:
         run: npx vitest run --reporter=default --reporter=junit --outputFile.junit=test-results/frontend-junit.xml
       - name: Production build
         run: npm run build
+      - name: The AI key never ends up in the website
+        run: |
+          if grep -rniE "LLM_API_KEY|sk-ant-" dist/; then
+            echo "A secret or its name was found in the website build" >&2
+            exit 1
+          fi
+          echo "No AI key in the website build"
       - name: Known vulnerabilities in what ships to browsers (high and critical)
         run: npm audit --omit=dev --audit-level=high
       - name: Keep the test results and the build
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: frontend-results
           path: |
@@ -90,8 +97,8 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -114,7 +121,7 @@ jobs:
         run: python scripts/check_qa_results.py qa-artifacts/junit.xml
       - name: Keep screenshots and results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: qa-suite-results
           path: backend/qa-artifacts/
@@ -124,7 +131,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - uses: gitleaks/gitleaks-action@v2
