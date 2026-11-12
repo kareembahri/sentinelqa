@@ -97,7 +97,7 @@ function UsersCard({ me }: { me: User }) {
       {users.data && (
         <div className="mb-4 overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="text-left text-xs font-medium uppercase tracking-wide text-slate-500">
+            <thead className="text-left text-xs font-medium text-slate-500">
               <tr>
                 <th scope="col" className="py-2 pr-4">Email</th>
                 <th scope="col" className="py-2 pr-4">Role</th>
@@ -192,9 +192,9 @@ export function SettingsPage() {
       <div className="space-y-6">
         <Card title="Your account">
           <dl className="grid gap-4 sm:grid-cols-3">
-            <div><dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Email</dt><dd className="mt-1 break-all text-sm">{user.email}</dd></div>
-            <div><dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Role</dt><dd className="mt-1 text-sm capitalize">{user.role}</dd></div>
-            <div><dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Member since</dt><dd className="mt-1 text-sm">{formatDateTime(user.created_at)}</dd></div>
+            <div><dt className="text-xs font-medium text-slate-500">Email</dt><dd className="mt-1 break-all text-sm">{user.email}</dd></div>
+            <div><dt className="text-xs font-medium text-slate-500">Role</dt><dd className="mt-1 text-sm capitalize">{user.role}</dd></div>
+            <div><dt className="text-xs font-medium text-slate-500">Member since</dt><dd className="mt-1 text-sm">{formatDateTime(user.created_at)}</dd></div>
           </dl>
           <p className="mt-4 text-sm text-slate-600">{ROLE_HELP[user.role]}</p>
           <NameForm user={user} />

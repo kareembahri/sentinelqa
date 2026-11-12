@@ -9,10 +9,10 @@ import { useTheme } from "../lib/theme";
 
 function Stat({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-surface p-4 shadow-sm">
-      <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">{value}</p>
-      {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
+    <div className="bg-surface px-5 py-5 sm:px-6">
+      <p className="text-sm text-slate-600">{label}</p>
+      <p className="mt-2 text-4xl font-semibold tabular-nums leading-none tracking-tight text-slate-900">{value}</p>
+      {hint && <p className="mt-2 text-xs text-slate-500">{hint}</p>}
     </div>
   );
 }
@@ -25,7 +25,10 @@ export function OverviewPage() {
     grid: dark ? "#334155" : "#e2e8f0",
     cursor: dark ? "#1e293b" : "#f1f5f9",
     tick: dark ? "#94a3b8" : "#475569",
-    tooltip: { backgroundColor: dark ? "#0f172a" : "#ffffff", borderColor: dark ? "#334155" : "#e2e8f0", color: dark ? "#e2e8f0" : "#0f172a" },
+    tooltip: {
+      backgroundColor: dark ? "#0f172a" : "#ffffff", borderColor: dark ? "#334155" : "#e2e8f0", color: dark ? "#e2e8f0" : "#0f172a",
+      borderRadius: 10, boxShadow: "0 8px 24px -12px rgba(2, 6, 23, 0.35)", fontSize: 13,
+    },
     tooltipText: { color: dark ? "#e2e8f0" : "#0f172a" },
     surface: dark ? "#0f172a" : "#ffffff", // lines between pie slices blend into the card
   };
@@ -48,11 +51,16 @@ export function OverviewPage() {
       <PageHeader title="Overview" subtitle="Findings and tests are counted from the latest completed scan of each target." />
       {error && <div className="mb-4"><ErrorBox message={error.message} onRetry={reload} /></div>}
 
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label="Targets" value={data.targets} />
-        <Stat label="Scans" value={data.scans.total} hint={`${data.scans.by_status.running + data.scans.by_status.queued} active`} />
-        <Stat label="Open findings" value={data.findings.open} hint={`${data.findings.by_status.confirmed} confirmed, ${data.findings.by_status.suspected} suspected`} />
-        <Stat label="Test pass rate" value={percent(data.tests.pass_rate)} hint={data.tests.total ? `${data.tests.passed} of ${data.tests.total - data.tests.skipped} tests passed` : "No test runs yet"} />
+      {/* One summary panel. On load a scan line passes over it once: the dashboard's signature moment. */}
+      <div className="relative mb-6 overflow-hidden rounded-2xl border border-slate-200/80 bg-surface/90 shadow-panel backdrop-blur-sm">
+        <div className="grid grid-cols-2 gap-px bg-slate-200/70 lg:grid-cols-4">
+          <Stat label="Targets" value={data.targets} />
+          <Stat label="Scans" value={data.scans.total} hint={`${data.scans.by_status.running + data.scans.by_status.queued} active`} />
+          <Stat label="Open findings" value={data.findings.open} hint={`${data.findings.by_status.confirmed} confirmed, ${data.findings.by_status.suspected} suspected`} />
+          <Stat label="Test pass rate" value={percent(data.tests.pass_rate)} hint={data.tests.total ? `${data.tests.passed} of ${data.tests.total - data.tests.skipped} tests passed` : "No test runs yet"} />
+        </div>
+        <span className="pointer-events-none absolute z-10 inset-y-0 left-0 w-[10%] animate-sweep bg-gradient-to-r from-transparent via-accent-500/25 to-transparent" aria-hidden />
+        <span className="pointer-events-none absolute z-10 inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent-500/60 to-transparent" aria-hidden />
       </div>
 
       <div className="mb-6 grid gap-6 lg:grid-cols-2">
@@ -67,7 +75,7 @@ export function OverviewPage() {
                   <XAxis dataKey="name" tick={{ fontSize: 12, fill: chart.tick }} tickFormatter={(v: string) => v[0].toUpperCase() + v.slice(1)} />
                   <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: chart.tick }} />
                   <Tooltip cursor={{ fill: chart.cursor }} contentStyle={chart.tooltip} itemStyle={chart.tooltipText} labelStyle={chart.tooltipText} />
-                  <Bar dataKey="count" name="Findings" radius={[4, 4, 0, 0]}>
+                  <Bar dataKey="count" name="Findings" radius={[6, 6, 0, 0]} maxBarSize={56} animationDuration={700}>
                     {severityData.map((item) => <Cell key={item.name} fill={SEVERITY_COLORS[item.name]} />)}
                   </Bar>
                 </BarChart>
@@ -85,7 +93,7 @@ export function OverviewPage() {
               <div className="h-56 w-full sm:w-1/2" aria-label="Test results chart">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie data={testData} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="85%" paddingAngle={2} stroke={chart.surface}>
+                    <Pie data={testData} dataKey="value" nameKey="name" innerRadius="62%" outerRadius="88%" paddingAngle={2} cornerRadius={4} stroke={chart.surface} animationDuration={800}>
                       {testData.map((item) => <Cell key={item.name} fill={TEST_COLORS[item.name]} />)}
                     </Pie>
                     <Tooltip contentStyle={chart.tooltip} itemStyle={chart.tooltipText} labelStyle={chart.tooltipText} />
@@ -105,16 +113,16 @@ export function OverviewPage() {
         </Card>
       </div>
 
-      <p className="mb-6 text-sm"><Link to="/findings" className="font-medium text-slate-700 hover:underline">Review findings →</Link></p>
+      <p className="mb-6 text-sm"><Link to="/findings" className="font-medium text-accent-700 underline-offset-4 hover:underline">Review findings</Link></p>
 
-      <Card title="Recent scans" action={<Link to="/scans" className="text-sm font-medium text-slate-700 hover:underline">All scans</Link>}>
+      <Card title="Recent scans" action={<Link to="/scans" className="text-sm font-medium text-accent-700 underline-offset-4 hover:underline">All scans</Link>}>
         {data.recent_scans.length === 0 ? (
           <EmptyState title="No scans yet">Add a target, then start your first scan.</EmptyState>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-slate-200/60">
             {data.recent_scans.map((scan) => (
               <li key={scan.id}>
-                <Link to={`/scans/${scan.id}`} className="grid grid-cols-1 gap-2 py-3 hover:bg-slate-50 sm:grid-cols-[1fr_auto_10rem] sm:items-center sm:px-2">
+                <Link to={`/scans/${scan.id}`} className="-mx-2 grid grid-cols-1 gap-2 rounded-lg px-2 py-3 transition-colors hover:bg-slate-100/70 sm:grid-cols-[1fr_auto_10rem] sm:items-center">
                   <span className="text-sm">
                     <span className="font-medium text-slate-900">{SCAN_TYPE_LABELS[scan.type]}</span>
                     <span className="block text-xs text-slate-500">{formatDateTime(scan.queued_at)}</span>

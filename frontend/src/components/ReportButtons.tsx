@@ -38,7 +38,7 @@ export function ReportButtons({ path, compact = false }: { path: string; compact
             onClick={() => download(item.value)}
             disabled={busy !== null}
             title={`Download as ${item.label}, ${item.hint}`}
-            className={`inline-flex items-center rounded-md border border-slate-300 bg-surface font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 ${compact ? "px-2 py-1 text-xs" : "px-3 py-1.5 text-sm"}`}
+            className={`inline-flex items-center rounded-lg border border-slate-300 bg-surface font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 ${compact ? "px-2 py-1 text-xs" : "px-3 py-1.5 text-sm"}`}
           >
             {busy === item.value ? (item.value === "pdf" ? "Making PDF…" : "Preparing…") : item.label}
           </button>

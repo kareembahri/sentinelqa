@@ -13,7 +13,7 @@ import { formatDateTime, formatDuration, SCAN_TYPE_LABELS } from "../lib/format"
 function Fact({ label, value }: { label: string; value: string | number }) {
   return (
     <div>
-      <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</dt>
+      <dt className="text-xs font-medium text-slate-500">{label}</dt>
       <dd className="mt-0.5 text-sm tabular-nums text-slate-900">{value}</dd>
     </div>
   );
@@ -44,7 +44,7 @@ function CancelButton({ scanId, onDone }: { scanId: string; onDone: () => void }
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span className="text-sm text-slate-700">Stop this scan?</span>
-      <button type="button" onClick={cancel} disabled={busy} className="rounded-md bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50">
+      <button type="button" onClick={cancel} disabled={busy} className="rounded-lg bg-[#dc2626] px-3 py-1.5 text-sm font-medium text-white transition hover:bg-[#b91c1c] active:scale-[0.98] disabled:opacity-50">
         {busy ? "Cancelling…" : "Yes, cancel"}
       </button>
       <button type="button" onClick={() => setConfirming(false)} className={secondaryButtonClass}>Keep running</button>

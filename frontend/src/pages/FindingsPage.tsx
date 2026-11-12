@@ -119,7 +119,7 @@ export function FindingsPage() {
           </ul>
           <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-surface shadow-sm md:block">
             <table className="min-w-full divide-y divide-slate-200 text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-medium uppercase tracking-wide text-slate-500">
+              <thead className="bg-slate-50/70 text-left text-xs font-medium text-slate-500">
                 <tr>
                   <th scope="col" className="px-4 py-3">Severity</th>
                   <th scope="col" className="px-4 py-3">Finding</th>
@@ -130,7 +130,7 @@ export function FindingsPage() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {findings.data.map((finding) => (
-                  <tr key={finding.id} className="hover:bg-slate-50">
+                  <tr key={finding.id} className="transition-colors hover:bg-slate-100/60">
                     <td className="whitespace-nowrap px-4 py-3"><SeverityBadge severity={finding.severity} /></td>
                     <td className="max-w-md px-4 py-3">
                       <Link to={`/findings/${finding.id}`} className="font-medium text-slate-900 hover:underline">{finding.title}</Link>

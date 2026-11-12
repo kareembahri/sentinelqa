@@ -52,7 +52,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
       aria-pressed={dark}
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
       title={dark ? "Switch to light mode" : "Switch to dark mode"}
-      className={`inline-flex items-center gap-2 rounded-md border border-ink-700 px-3 py-1.5 text-sm text-ink-200 transition-colors hover:bg-ink-800 ${className}`}
+      className={`inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-1.5 text-sm text-ink-300 transition-colors hover:bg-white/[0.05] hover:text-white ${className}`}
     >
       {dark ? (
         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>

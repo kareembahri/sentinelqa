@@ -37,7 +37,7 @@ export function DetailList({ data }: { data: Record<string, unknown> }) {
     <dl className="space-y-3">
       {entries.map(([key, value]) => (
         <div key={key} className="grid gap-1 sm:grid-cols-[12rem_1fr] sm:gap-4">
-          <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{key.replace(/_/g, " ")}</dt>
+          <dt className="text-xs font-medium text-slate-500">{key.replace(/_/g, " ")}</dt>
           <dd className="min-w-0"><DetailValue value={value} /></dd>
         </div>
       ))}

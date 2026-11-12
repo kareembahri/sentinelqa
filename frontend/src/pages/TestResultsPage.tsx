@@ -33,7 +33,7 @@ function ResultRow({ scanId, result }: { scanId: string; result: TestResult }) {
         </div>
       </div>
       {open && hasDetails && (
-        <div className="mt-3 space-y-3 rounded-md border border-slate-200 bg-slate-50 p-3">
+        <div className="mt-3 space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
           {result.failure_message && (
             <pre className="max-h-60 overflow-auto whitespace-pre-wrap break-words rounded bg-slate-900 p-3 font-mono text-xs text-slate-100">{result.failure_message}</pre>
           )}

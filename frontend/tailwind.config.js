@@ -50,10 +50,32 @@ export default {
         ink: colors.slate,
         accent: colors.emerald,
       },
-      keyframes: {
-        "fade-in": { from: { opacity: "0", transform: "translateY(4px)" }, to: { opacity: "1", transform: "none" } },
+      fontFamily: {
+        sans: ['"IBM Plex Sans"', "ui-sans-serif", "system-ui", "-apple-system", '"Segoe UI"', "sans-serif"],
+        mono: ['"IBM Plex Mono"', "ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
       },
-      animation: { "fade-in": "fade-in 180ms ease-out" },
+      boxShadow: {
+        // A soft lift for panels, and an emerald halo for the main button and focused fields.
+        panel: "0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 1px 2px 0 rgb(2 6 23 / 0.06), 0 8px 24px -12px rgb(2 6 23 / 0.18)",
+        glow: "0 0 0 1px rgb(16 185 129 / 0.35), 0 8px 24px -8px rgb(16 185 129 / 0.45)",
+      },
+      keyframes: {
+        "fade-in": { from: { opacity: "0", transform: "translateY(6px)" }, to: { opacity: "1", transform: "none" } },
+        // The one signature moment: a scan line passes once over the Overview summary.
+        sweep: {
+          "0%": { transform: "translateX(-10%)", opacity: "0" },
+          "15%": { opacity: "1" },
+          "85%": { opacity: "1" },
+          "100%": { transform: "translateX(1100%)", opacity: "0" },
+        },
+        // Running scans: light moving along the progress bar, so "still working" is visible.
+        shimmer: { from: { transform: "translateX(-100%)" }, to: { transform: "translateX(100%)" } },
+      },
+      animation: {
+        "fade-in": "fade-in 280ms cubic-bezier(0.16, 1, 0.3, 1)",
+        sweep: "sweep 1.6s cubic-bezier(0.65, 0, 0.35, 1) 250ms 1 both",
+        shimmer: "shimmer 1.4s ease-in-out infinite",
+      },
     },
   },
   plugins: [themeVariables],

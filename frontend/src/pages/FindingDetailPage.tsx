@@ -55,7 +55,7 @@ function VerdictForm({ finding, onSaved }: { finding: Finding; onSaved: () => vo
           <legend className="sr-only">Status</legend>
           <div className="grid gap-2 sm:grid-cols-2">
             {FINDING_STATUSES.map((option) => (
-              <label key={option} className={`flex cursor-pointer items-start gap-2 rounded-md border p-3 text-sm ${status === option ? "border-slate-900 bg-slate-50" : "border-slate-200"}`}>
+              <label key={option} className={`flex cursor-pointer items-start gap-2 rounded-xl border p-3 text-sm transition-colors ${status === option ? "border-accent-500 bg-accent-500/[0.06] ring-1 ring-accent-500/40" : "border-slate-200 hover:border-slate-300"}`}>
                 <input type="radio" name="verdict" value={option} checked={status === option} onChange={() => setStatus(option)} className="mt-0.5" />
                 <span>
                   <span className="font-medium text-slate-900">{FINDING_STATUS_LABELS[option]}</span>
@@ -117,15 +117,15 @@ export function FindingDetailPage() {
         <div className="min-w-0 space-y-6">
           <Card>
             <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-              <div><dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Severity</dt><dd className="mt-1"><SeverityBadge severity={data.severity} /></dd></div>
-              <div><dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Status</dt><dd className="mt-1"><FindingStatusBadge status={data.status} /></dd></div>
-              <div><dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Tool confidence</dt><dd className="mt-1 text-sm capitalize">{data.confidence}</dd></div>
-              <div><dt className="text-xs font-medium uppercase tracking-wide text-slate-500">CWE</dt><dd className="mt-1 font-mono text-sm">{data.cwe ?? "—"}</dd></div>
-              <div className="col-span-2"><dt className="text-xs font-medium uppercase tracking-wide text-slate-500">OWASP Top 10</dt><dd className="mt-1 text-sm">{data.owasp_category ?? "—"}</dd></div>
-              <div className="col-span-2 sm:col-span-3"><dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Where</dt><dd className="mt-1"><DetailValue value={data.url} />{data.parameter && <span className="ml-2 text-xs text-slate-600">parameter <code className="font-mono">{data.parameter}</code></span>}</dd></div>
+              <div><dt className="text-xs font-medium text-slate-500">Severity</dt><dd className="mt-1"><SeverityBadge severity={data.severity} /></dd></div>
+              <div><dt className="text-xs font-medium text-slate-500">Status</dt><dd className="mt-1"><FindingStatusBadge status={data.status} /></dd></div>
+              <div><dt className="text-xs font-medium text-slate-500">Tool confidence</dt><dd className="mt-1 text-sm capitalize">{data.confidence}</dd></div>
+              <div><dt className="text-xs font-medium text-slate-500">CWE</dt><dd className="mt-1 font-mono text-sm">{data.cwe ?? "—"}</dd></div>
+              <div className="col-span-2"><dt className="text-xs font-medium text-slate-500">OWASP Top 10</dt><dd className="mt-1 text-sm">{data.owasp_category ?? "—"}</dd></div>
+              <div className="col-span-2 sm:col-span-3"><dt className="text-xs font-medium text-slate-500">Where</dt><dd className="mt-1"><DetailValue value={data.url} />{data.parameter && <span className="ml-2 text-xs text-slate-600">parameter <code className="font-mono">{data.parameter}</code></span>}</dd></div>
             </dl>
             {data.verified_at && (
-              <p className="mt-4 rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-600">
+              <p className="mt-4 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
                 Verified {verifiedByYou ? "by you" : "by a team member"} on {formatDateTime(data.verified_at)}. The note is in the activity log.
               </p>
             )}

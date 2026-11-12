@@ -181,7 +181,7 @@ export function ScansPage() {
         </ul>
         <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-surface shadow-sm md:block">
           <table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="bg-slate-50 text-left text-xs font-medium uppercase tracking-wide text-slate-500">
+            <thead className="bg-slate-50/70 text-left text-xs font-medium text-slate-500">
               <tr>
                 <th scope="col" className="px-4 py-3">Scan</th>
                 <th scope="col" className="px-4 py-3">Target</th>
@@ -193,7 +193,7 @@ export function ScansPage() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {scans.data.map((scan) => (
-                <tr key={scan.id} className="hover:bg-slate-50">
+                <tr key={scan.id} className="transition-colors hover:bg-slate-100/60">
                   <td className="px-4 py-3">
                     <Link to={`/scans/${scan.id}`} className="font-medium text-slate-900 hover:underline">{SCAN_TYPE_LABELS[scan.type]}</Link>
                     {scan.type === "security" && scan.config.active === true && <span className="ml-2 text-xs text-violet-700">active</span>}
