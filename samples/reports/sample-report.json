@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
   "title": "Website quality & security report: Juice Shop",
-  "generated_at": "2026-11-12T10:34:08.820393Z",
-  "generated_by": "kareem bahri",
+  "generated_at": "2026-11-12T10:58:02.213904Z",
+  "generated_by": "Kareem Bahri",
   "tool": "SentinelQA 0.1.0",
   "target": {
     "name": "Juice Shop",
