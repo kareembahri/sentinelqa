@@ -77,7 +77,7 @@ handled. It uses **STRIDE**, a common checklist of six kinds of threats:
 | Secrets from scanned sites end up in reports or AI prompts | Redaction of cookies, tokens, passwords, Authorization headers and secret-named fields | Done, tested |
 | Error messages reveal internals | Generic 500 answer with request ID; stack traces only in the server log | Done, tested |
 | Screenshot download reads other files (path traversal) | Paths resolved and required to stay inside the scan's folder | Done, tested |
-| Secrets committed to git | `.env` git-ignored; `.env.example` holds placeholders only; gitleaks in CI (Phase 10) | Partly done |
+| Secrets committed to git | `.env` git-ignored; `.env.example` holds placeholders only; gitleaks scans the whole history in CI | Done |
 | AI key exposed to the browser | Key only in the API container; never returned by any endpoint | Done, tested |
 | Report shared with a client reveals the tester's email | Reports show a display name or "a SentinelQA user" | Done, tested |
 

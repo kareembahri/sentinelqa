@@ -13,24 +13,16 @@ cd $HOME\Projects\sentinelqa
    ```powershell
    Copy-Item .env.example .env
    python -c "import secrets; print(secrets.token_urlsafe(48))"
-   python -c "import secrets; print(secrets.token_urlsafe(48))"
    ```
-   Open `.env` in VS Code (`code .env`). Paste the first value after `POSTGRES_PASSWORD=` and the second after `SECRET_KEY=`. Save.
-2. Build the API image (large download the first time):
+   Open `.env` in VS Code (`code .env`). Replace each `CHANGE_ME` (`POSTGRES_PASSWORD`, `SECRET_KEY`,
+   `ZAP_API_KEY`) with its own generated value (run the python line once per value). Save.
+2. Build and start everything (large download the first time, several minutes):
    ```powershell
-   docker compose build
+   docker compose up -d --build
    ```
-3. Start the database and create the first migration:
-   ```powershell
-   docker compose up -d db
-   docker compose run --rm api alembic revision --autogenerate -m "initial schema"
-   ```
-   A new file appears in `backend/alembic/versions/`. Commit it: it is the official definition of the database schema.
-4. Start everything:
-   ```powershell
-   docker compose up -d
-   ```
-5. Create your admin account (you choose the password; there is no default):
+   The database tables are created automatically: the API applies the migrations in
+   `backend/alembic/versions/` every time it starts.
+3. Create your admin account (you choose the password; there is no default):
    ```powershell
    docker compose run --rm api python -m app.cli create-admin --email you@gmail.com
    ```
@@ -262,7 +254,7 @@ docker compose run --rm api pip freeze | Out-File -Encoding utf8 backend/require
 | `port is already allocated` for 8000 | Another program uses port 8000. Stop it, or change the left number in `docker-compose.yml` (for example `127.0.0.1:8001:8000`) and use that port in the browser. |
 | `/api/health` returns `"database": "unavailable"` | Check `docker compose ps` (db should be `healthy`) and `docker compose logs db`. If you changed `POSTGRES_PASSWORD` after the first start, the old password is still stored: run `docker compose down -v` (deletes DB data) and start again. |
 | `password authentication failed` | Same as above: the database volume was created with a different password. |
-| `Permission denied` writing to `alembic/versions` | Run the command as root once: `docker compose run --rm --user root api alembic revision --autogenerate -m "initial schema"`. |
+| `Permission denied` writing to `alembic/versions` (only when creating a new migration) | Run that one command as root: add `--user root` after `run --rm`. |
 | `Target database is not up to date` | Apply migrations: `docker compose run --rm api alembic upgrade head`. |
 | `403 CSRF token missing or invalid` | In /docs: reload the page (F5) and try again, leaving the X-CSRF-Token field empty. From scripts: send the `sqa_csrf` cookie value in the X-CSRF-Token header. |
 | `401 Invalid email or password` although the password is right | After 5 wrong attempts the account is locked for 15 minutes. Wait, or have another admin unlock it with PATCH /api/users/{id} `{"unlock": true}`. |
