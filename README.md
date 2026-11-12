@@ -58,10 +58,10 @@ Sample reports generated from these scans: [samples/reports/](samples/reports/)
 
 ```mermaid
 flowchart LR
-    user(["Tester&nbsp;in<br/>a&nbsp;browser&nbsp;&nbsp;"]) -->|HTTPS in production| web["Dashboard<br/>React,&nbsp;TypeScript&nbsp;&nbsp;<br/>nginx"]
+    user(["Tester&nbsp;in<br/>a&nbsp;browser&nbsp;&nbsp;"]) -->|HTTPS in production| web["Dashboard<br/>React<br/>TypeScript<br/>nginx"]
     web -->|/api| api["API<br/>FastAPI"]
     api --> db[(PostgreSQL)]
-    worker["Worker<br/>crawler,&nbsp;Playwright,&nbsp;&nbsp;<br/>checks"] -->|picks up jobs| db
+    worker["Worker<br/>crawler<br/>Playwright<br/>checks"] -->|picks up jobs| db
     worker -->|only allowed hosts| target["Target&nbsp;website&nbsp;&nbsp;"]
     worker --> zap["OWASP&nbsp;ZAP&nbsp;&nbsp;"]
     subgraph lab [Lab network, no internet]
