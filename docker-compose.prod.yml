@@ -1,0 +1,16 @@
+# Production-style dashboard: the website is built once and served by nginx on
+# http://localhost:8080 (instead of the development server on 5173).
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Everything else (API, worker, database, ZAP, Juice Shop) stays the same.
+services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    command: !reset null
+    environment: !reset {}
+    volumes: !reset []
+    ports: !override
+      - "127.0.0.1:8080:8080"

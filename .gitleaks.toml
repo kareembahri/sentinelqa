@@ -1,0 +1,13 @@
+# gitleaks: scan the whole git history for real secrets.
+# The default rules are used. Test files and examples contain FAKE secrets on purpose
+# (to prove that SentinelQA hides them), so they are excluded.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fake secrets used on purpose in tests and templates"
+paths = [
+  '''^backend/tests/''',
+  '''^frontend/src/.*\.test\.tsx?$''',
+  '''^\.env\.example$''',
+]

@@ -1,0 +1,132 @@
+# Runs on every push and pull request. A green tick on GitHub means all of this passed.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend - code checks and 479 tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - name: Install libraries and the test browser
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-dev.txt
+          python -m playwright install --with-deps chromium
+      - name: Code checks (ruff, mypy, bandit, pip-audit)
+        run: sh scripts/check.sh
+      - name: Tests
+        run: python -m pytest --junitxml=test-results/backend-junit.xml
+      - name: Keep the test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-results
+          path: backend/test-results/
+
+  frontend:
+    name: Dashboard - types, tests and production build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.12.0"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Type check
+        run: npm run typecheck
+      - name: Tests
+        run: npx vitest run --reporter=default --reporter=junit --outputFile.junit=test-results/frontend-junit.xml
+      - name: Production build
+        run: npm run build
+      - name: Known vulnerabilities in what ships to browsers (high and critical)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Keep the test results and the build
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-results
+          path: |
+            frontend/test-results/
+            frontend/dist/
+
+  qa-suites:
+    name: Browser QA suites against OWASP Juice Shop
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      juice-shop:
+        image: bkimminich/juice-shop:v17.1.1
+        ports:
+          - 3000:3000
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - name: Install libraries and the test browser
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Wait for Juice Shop
+        run: |
+          for i in $(seq 1 60); do curl -fs http://localhost:3000/ > /dev/null && exit 0; sleep 2; done
+          echo "Juice Shop did not start"; exit 1
+      - name: Run the suites (the same ones a "Browser QA tests" scan runs)
+        env:
+          SQA_TARGET_URL: http://localhost:3000/
+          SQA_ARTIFACTS_DIR: qa-artifacts
+        run: python -m pytest -c qa_suites/pytest.ini qa_suites/generic qa_suites/juice_shop --junitxml=qa-artifacts/junit.xml || true
+      - name: Only the known Juice Shop finding may fail
+        run: python scripts/check_qa_results.py qa-artifacts/junit.xml
+      - name: Keep screenshots and results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-suite-results
+          path: backend/qa-artifacts/
+
+  secrets:
+    name: No secrets in the git history (gitleaks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

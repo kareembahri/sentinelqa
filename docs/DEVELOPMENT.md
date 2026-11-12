@@ -184,6 +184,35 @@ docker compose build api worker
 docker compose run --rm api pip freeze | Out-File -Encoding utf8 backend/requirements.lock
 ```
 
+## Production-style dashboard (Phase 10)
+
+The development server (port 5173) reloads on every change. To try the finished website the
+way it would really be served (built once, nginx, strict security headers):
+
+```
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+```
+
+Open **http://localhost:8080**. To go back to the development server:
+
+```
+docker compose up -d --build frontend
+```
+
+## Automatic checks on GitHub (Phase 10)
+
+Every push to `main` runs `.github/workflows/ci.yml` on GitHub's computers:
+
+| Job | What it does |
+|---|---|
+| Backend | ruff, mypy, bandit, pip-audit, then all backend tests (including a real PDF print) |
+| Dashboard | type check, tests, production build, `npm audit` for what ships to browsers |
+| Browser QA suites | starts OWASP Juice Shop and runs the same Playwright suites a QA scan runs; only the known Juice Shop finding may fail |
+| Secrets | gitleaks scans the whole git history for passwords or keys (test files with fake secrets are excluded in `.gitleaks.toml`) |
+
+Results, screenshots and the built website are kept as downloadable *artifacts* on each run's page
+(GitHub → **Actions** → click a run).
+
 ## Everyday commands
 
 | Task | Command |
