@@ -58,16 +58,16 @@ Sample reports generated from these scans: [samples/reports/](samples/reports/)
 
 ```mermaid
 flowchart LR
-    user([Tester in a browser]) -->|HTTPS in production| web[Dashboard<br/>React + TypeScript<br/>nginx]
-    web -->|/api| api[API<br/>FastAPI]
+    user(["Tester&nbsp;in<br/>a&nbsp;browser&nbsp;&nbsp;"]) -->|HTTPS in production| web["Dashboard<br/>React,&nbsp;TypeScript&nbsp;&nbsp;<br/>nginx"]
+    web -->|/api| api["API<br/>FastAPI"]
     api --> db[(PostgreSQL)]
-    worker[Worker<br/>crawler, Playwright, checks] -->|picks up jobs| db
-    worker -->|only allowed hosts| target[Target website]
-    worker --> zap[OWASP ZAP]
+    worker["Worker<br/>crawler,&nbsp;Playwright,&nbsp;&nbsp;<br/>checks"] -->|picks up jobs| db
+    worker -->|only allowed hosts| target["Target&nbsp;website&nbsp;&nbsp;"]
+    worker --> zap["OWASP&nbsp;ZAP&nbsp;&nbsp;"]
     subgraph lab [Lab network, no internet]
-        zap --> juice[OWASP Juice Shop]
+        zap --> juice["OWASP<br/>Juice&nbsp;Shop&nbsp;&nbsp;"]
     end
-    api -.->|optional, off by default| ai[AI explanations]
+    api -.->|optional, off by default| ai["AI&nbsp;explanations&nbsp;&nbsp;"]
 ```
 
 - The **API** never scans anything itself: it stores a job, and the **worker** runs it.
