@@ -95,3 +95,19 @@ it("never sends the user to another website after login", async () => {
   await user.click(screen.getByRole("button", { name: "Log in" }));
   expect(await screen.findByText("Dashboard home")).toBeInTheDocument();
 });
+
+it("lets you show and hide the password to check what you typed", async () => {
+  fakeApi({ "GET /auth/me": json({ detail: "Not authenticated" }, 401) });
+  renderLogin();
+  const user = userEvent.setup();
+  const field = await screen.findByLabelText("Password");
+  await user.type(field, "Correct-Horse-Battery-9");
+  expect(field).toHaveAttribute("type", "password"); // hidden by default
+
+  await user.click(screen.getByRole("button", { name: "Show password" }));
+  expect(field).toHaveAttribute("type", "text");
+  expect(field).toHaveValue("Correct-Horse-Battery-9");
+
+  await user.click(screen.getByRole("button", { name: "Hide password" }));
+  expect(field).toHaveAttribute("type", "password");
+});

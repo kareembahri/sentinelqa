@@ -152,12 +152,27 @@ def test_findings_filters(
 def test_finding_detail_has_evidence_and_guidance(
     client: TestClient, login_as: Callable[[Role], User], findings: dict[str, Finding]
 ) -> None:
-    login_as(Role.VIEWER)
+    login_as(Role.TESTER)
     body = client.get(f"/api/findings/{findings['high'].id}").json()
     assert body["evidence"] == {"proof": "SQL Injection"}
     assert body["cwe"] == "CWE-89"
     assert body["reproduction_steps"] and body["remediation"] and body["verification_guidance"]
+    assert body["details_hidden"] is False
     assert client.get(f"/api/findings/{uuid.uuid4()}").status_code == 404
+
+
+def test_viewers_see_results_but_not_attack_details(
+    client: TestClient, login_as: Callable[[Role], User], findings: dict[str, Finding]
+) -> None:
+    login_as(Role.VIEWER)
+    detail = client.get(f"/api/findings/{findings['high'].id}").json()
+    listed = client.get("/api/findings").json()
+    for body in [detail, *listed]:
+        assert body["details_hidden"] is True
+        assert body["evidence"] == {}
+        assert body["reproduction_steps"] is None and body["verification_guidance"] is None
+    # what was found, how serious it is and how to fix it stay visible
+    assert detail["title"] == "SQL Injection" and detail["severity"] == "high" and detail["remediation"] == "Fix it"
 
 
 def test_tester_confirms_a_suspected_finding_and_it_is_audited(

@@ -131,10 +131,20 @@ export function FindingDetailPage() {
             )}
           </Card>
 
-          <TextBlock title="How to reproduce" text={data.reproduction_steps} />
-          <Card title="Evidence"><DetailList data={data.evidence} /></Card>
+          {data.details_hidden ? (
+            <Card title="Evidence and how to reproduce">
+              <p className="text-sm text-slate-600">
+                These are shown to testers and admins only, because they explain how to attack the website.
+              </p>
+            </Card>
+          ) : (
+            <>
+              <TextBlock title="How to reproduce" text={data.reproduction_steps} />
+              <Card title="Evidence"><DetailList data={data.evidence} /></Card>
+            </>
+          )}
           <TextBlock title="How to fix" text={data.remediation} />
-          <TextBlock title="How to verify" text={data.verification_guidance} />
+          {!data.details_hidden && <TextBlock title="How to verify" text={data.verification_guidance} />}
         </div>
 
         <div className="space-y-6">

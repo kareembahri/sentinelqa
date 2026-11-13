@@ -64,6 +64,15 @@ it("does not offer the verdict form to viewers", async () => {
   expect(screen.queryByRole("button", { name: "Save verdict" })).not.toBeInTheDocument();
 });
 
+it("explains why viewers do not see the evidence", async () => {
+  const hidden = finding({ evidence: {}, reproduction_steps: null, verification_guidance: null, details_hidden: true });
+  fakeApi({ "GET /auth/me": { ...USER, role: "viewer" }, "GET /findings/f1": hidden });
+  renderFinding();
+  expect(await screen.findByText(/shown to testers and admins only/)).toBeInTheDocument();
+  expect(screen.queryByText("How to reproduce")).not.toBeInTheDocument();
+  expect(screen.getByText("Use parameterised queries.")).toBeInTheDocument(); // how to fix stays visible
+});
+
 it("requires a note only for final verdicts", () => {
   expect(noteRequired("confirmed")).toBe(true);
   expect(noteRequired("false_positive")).toBe(true);

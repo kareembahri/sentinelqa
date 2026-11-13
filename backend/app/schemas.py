@@ -47,6 +47,18 @@ class CsrfOut(BaseModel):
     csrf_token: str
 
 
+class RegisterRequest(StrictModel):
+    """Ask for an account. It starts switched off, with the viewer role, until an admin approves it."""
+
+    display_name: Name
+    email: EmailStr
+    password: str = Field(min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_LENGTH)
+
+
+class MessageOut(BaseModel):
+    detail: str
+
+
 # ---------------------------------------------------------------- users
 
 
@@ -316,6 +328,8 @@ class FindingOut(BaseModel):
     owasp_category: str | None
     verified_by: uuid.UUID | None
     verified_at: datetime | None
+    # True when the evidence and reproduction steps were left out because the reader is a viewer.
+    details_hidden: bool = False
 
 
 NOTE_REQUIRED = frozenset({FindingStatus.CONFIRMED, FindingStatus.FALSE_POSITIVE})

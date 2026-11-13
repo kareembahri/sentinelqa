@@ -20,6 +20,7 @@ Python · FastAPI · PostgreSQL · Playwright · pytest · OWASP ZAP · React ·
 | **Security scan** | Passive checks (security headers, cookie flags, HTTPS/HSTS, version disclosure, directory listing, verbose errors) plus, on lab targets only, an OWASP ZAP spider and active scan | Findings with severity, CWE, OWASP Top 10 category, evidence, reproduction steps and fix advice |
 | **Review** | A person records a verdict on each finding (confirmed, false positive, informational) with a required note | An audited trail of who decided what, and why |
 | **Reports** | One scan or a whole target, as PDF, HTML or JSON (with a published JSON Schema) | Sample reports below |
+| **Accounts and roles** | People can ask for an account; you approve it. Viewers follow scans and read results; testers also see the evidence, run scans and download reports; admins manage everything | Activity log of every login and change |
 
 **Honest results by design.** OWASP ZAP alerts are never confirmed automatically. SentinelQA's
 own simple checks (such as a missing security header) count as *confirmed* only when an
@@ -135,8 +136,8 @@ Everything listens on `127.0.0.1` only, so nobody else on your network can reach
 
 | What | How many | Where |
 |---|---|---|
-| Backend: unit, API, integration, security and error-handling tests | 490 | `backend/tests/` |
-| Dashboard: component and page tests | 65 | `frontend/src/**/*.test.tsx` |
+| Backend: unit, API, integration, security and error-handling tests | 501 | `backend/tests/` |
+| Dashboard: component and page tests | 71 | `frontend/src/**/*.test.tsx` |
 | Browser QA suites against a live Juice Shop | 46 | `backend/qa_suites/` |
 | Code checks | ruff, mypy, bandit, pip-audit, npm audit, TypeScript | `backend/scripts/check.sh` |
 | Secret scanning of the whole git history | gitleaks | CI |

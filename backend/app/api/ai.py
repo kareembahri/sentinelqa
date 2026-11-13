@@ -21,6 +21,7 @@ from app.models import (
     AIInsight,
     Finding,
     InsightKind,
+    Role,
     Scan,
     ScanStatus,
     Severity,
@@ -87,7 +88,7 @@ def ai_status(_: ViewerUser) -> AiStatus:
 
 @router.get("/insights", response_model=list[AiInsightOut])
 def list_insights(
-    _: ViewerUser,
+    reader: ViewerUser,
     db: DbSession,
     finding_id: uuid.UUID | None = None,
     scan_id: uuid.UUID | None = None,
@@ -96,6 +97,9 @@ def list_insights(
     """Earlier AI answers stay readable even when AI is switched off later."""
     if finding_id is None and scan_id is None:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Give finding_id or scan_id")
+    if finding_id is not None and reader.role == Role.VIEWER:
+        # An explanation of one finding is built from its evidence, which viewers do not see.
+        return []
     query = select(AIInsight).order_by(AIInsight.created_at.desc())
     if finding_id is not None:
         query = query.where(AIInsight.finding_id == finding_id)

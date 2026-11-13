@@ -107,10 +107,18 @@ def test_reports_require_login(client: TestClient, site: dict[str, object]) -> N
     assert get(client, f"scans/{security.id}").status_code == 401  # type: ignore[attr-defined]
 
 
+def test_viewers_cannot_download_reports(
+    client: TestClient, login_as: Callable[[Role], User], site: dict[str, object]
+) -> None:
+    login_as(Role.VIEWER)  # reports contain evidence and reproduction steps
+    security = site["security"]
+    assert get(client, f"scans/{security.id}").status_code == 403  # type: ignore[attr-defined]
+
+
 def test_json_report_of_one_security_scan(
     client: TestClient, login_as: Callable[[Role], User], site: dict[str, object], db_session: Session
 ) -> None:
-    viewer = login_as(Role.VIEWER)
+    viewer = login_as(Role.TESTER)
     security = site["security"]
     response = get(client, f"scans/{security.id}")  # type: ignore[attr-defined]
     assert response.status_code == 200, response.text
@@ -141,7 +149,7 @@ def test_json_report_of_one_security_scan(
 def test_html_report_escapes_everything_from_scanned_sites(
     client: TestClient, login_as: Callable[[Role], User], site: dict[str, object]
 ) -> None:
-    login_as(Role.VIEWER)
+    login_as(Role.TESTER)
     response = get(client, f"scans/{site['security'].id}", "html")  # type: ignore[attr-defined]
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
@@ -158,7 +166,7 @@ def test_html_report_escapes_everything_from_scanned_sites(
 def test_target_report_uses_the_latest_completed_scan_of_each_type(
     client: TestClient, login_as: Callable[[Role], User], site: dict[str, object]
 ) -> None:
-    login_as(Role.VIEWER)
+    login_as(Role.TESTER)
     response = get(client, f"targets/{site['target'].id}")  # type: ignore[attr-defined]
     assert response.status_code == 200, response.text
     data = Report.model_validate(response.json())
@@ -181,7 +189,7 @@ def test_unfinished_and_unknown_scans(
     client: TestClient, login_as: Callable[[Role], User], site: dict[str, object], db_session: Session,
     create_user: Callable[..., User],
 ) -> None:
-    login_as(Role.VIEWER)
+    login_as(Role.TESTER)
     running = db_session.scalars(select(Scan).where(Scan.status == ScanStatus.RUNNING)).one()
     assert get(client, f"scans/{running.id}").status_code == 400
     assert get(client, "scans/00000000-0000-0000-0000-000000000000").status_code == 404
@@ -206,7 +214,7 @@ def test_pdf_is_printed_from_the_html(
         return b"%PDF-1.7 fake"
 
     monkeypatch.setattr(reports_api.pdf_renderer, "html_to_pdf", fake_pdf)
-    login_as(Role.VIEWER)
+    login_as(Role.TESTER)
     response = get(client, f"scans/{site['qa'].id}", "pdf")  # type: ignore[attr-defined]
     assert response.status_code == 200
     assert response.headers["content-type"] == "application/pdf"
@@ -221,7 +229,7 @@ def test_pdf_failure_is_explained(
         raise RuntimeError("browser crashed")
 
     monkeypatch.setattr(reports_api.pdf_renderer, "html_to_pdf", broken)
-    login_as(Role.VIEWER)
+    login_as(Role.TESTER)
     response = get(client, f"scans/{site['qa'].id}", "pdf")  # type: ignore[attr-defined]
     assert response.status_code == 500
     assert "Try the HTML report" in response.json()["detail"]
@@ -237,7 +245,7 @@ def test_real_pdf_with_the_installed_browser() -> None:
 
 
 def test_published_schema_matches_the_report_model(client: TestClient, login_as: Callable[[Role], User]) -> None:
-    login_as(Role.VIEWER)
+    login_as(Role.TESTER)
     served = client.get("/api/reports/schema").json()
     assert served["properties"]["schema_version"]["const"] == "1.0"
     published = Path(__file__).resolve().parents[2] / "report.schema.json"
@@ -251,7 +259,7 @@ def test_published_schema_matches_the_report_model(client: TestClient, login_as:
 def test_report_shows_the_display_name_never_the_email(
     client: TestClient, login_as: Callable[[Role], User], csrf: Callable[[TestClient], dict[str, str]], site: dict[str, object]
 ) -> None:
-    user = login_as(Role.VIEWER)
+    user = login_as(Role.TESTER)
     assert client.patch("/api/auth/me", json={"display_name": "  Kareem Bahri  "}, headers=csrf(client)).status_code == 200
     html = get(client, f"scans/{site['security'].id}", "html").text  # type: ignore[attr-defined]
     assert "by Kareem Bahri" in html
@@ -261,7 +269,7 @@ def test_report_shows_the_display_name_never_the_email(
 def test_reports_only_show_what_was_scanned(
     client: TestClient, login_as: Callable[[Role], User], site: dict[str, object]
 ) -> None:
-    login_as(Role.VIEWER)
+    login_as(Role.TESTER)
     qa_html = get(client, f"scans/{site['qa'].id}", "html").text  # type: ignore[attr-defined]
     assert "Tests passed" in qa_html
     assert "Security findings" not in qa_html and ">Confirmed<" not in qa_html and "Pages crawled" not in qa_html

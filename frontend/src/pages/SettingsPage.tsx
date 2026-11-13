@@ -99,7 +99,7 @@ function UsersCard({ me }: { me: User }) {
           <table className="min-w-full divide-y divide-slate-200 text-sm">
             <thead className="text-left text-xs font-medium text-slate-500">
               <tr>
-                <th scope="col" className="py-2 pr-4">Email</th>
+                <th scope="col" className="py-2 pr-4">Person</th>
                 <th scope="col" className="py-2 pr-4">Role</th>
                 <th scope="col" className="py-2 pr-4">Status</th>
                 <th scope="col" className="py-2">Actions</th>
@@ -110,7 +110,15 @@ function UsersCard({ me }: { me: User }) {
                 const self = person.id === me.id;
                 return (
                   <tr key={person.id}>
-                    <td className="py-2 pr-4 text-slate-900">{person.email}{self && <span className="ml-2 text-xs text-slate-500">(you)</span>}</td>
+                    <td className="py-2 pr-4 text-slate-900">
+                      {person.display_name ? (
+                        <>
+                          <span className="block font-medium">{person.display_name}</span>
+                          <span className="text-xs text-slate-500">{person.email}</span>
+                        </>
+                      ) : person.email}
+                      {self && <span className="ml-2 text-xs text-slate-500">(you)</span>}
+                    </td>
                     <td className="py-2 pr-4">
                       <label htmlFor={`role-${person.id}`} className="sr-only">Role of {person.email}</label>
                       <select id={`role-${person.id}`} value={person.role} disabled={self || busyId === person.id}
@@ -119,7 +127,7 @@ function UsersCard({ me }: { me: User }) {
                       </select>
                     </td>
                     <td className="py-2 pr-4">
-                      {!person.is_active ? <span className="text-slate-500">Deactivated</span> : isLocked(person) ? <span className="text-amber-700">Locked until {formatDateTime(person.locked_until)}</span> : <span className="text-emerald-700">Active</span>}
+                      {!person.is_active ? <span className="text-amber-700">Not active (new request or switched off)</span> : isLocked(person) ? <span className="text-amber-700">Locked until {formatDateTime(person.locked_until)}</span> : <span className="text-emerald-700">Active</span>}
                     </td>
                     <td className="flex flex-wrap gap-2 py-2">
                       {isLocked(person) && (
@@ -127,7 +135,7 @@ function UsersCard({ me }: { me: User }) {
                       )}
                       {!self && (
                         <button type="button" disabled={busyId === person.id} onClick={() => update(person, { is_active: !person.is_active })} className={secondaryButtonClass}>
-                          {person.is_active ? "Deactivate" : "Reactivate"}
+                          {person.is_active ? "Deactivate" : "Approve"}
                         </button>
                       )}
                     </td>

@@ -1,4 +1,5 @@
-"""Download reports. Any logged-in user may download; every download is audited.
+"""Download reports. Testers and admins only, because reports contain the evidence and
+reproduction steps; viewers see the results in the dashboard. Every download is audited.
 
 - /reports/scans/{id}      one scan
 - /reports/targets/{id}    the latest completed crawl, QA run and security scan of a target
@@ -18,7 +19,7 @@ from app.reports import pdf as pdf_renderer
 from app.reports.build import build_report, report_filename
 from app.reports.html import render_html
 from app.reports.schema import report_schema
-from app.security.deps import DbSession, ViewerUser
+from app.security.deps import DbSession, TesterUser, ViewerUser
 from app.security.rate_limit import limiter
 
 router = APIRouter(prefix="/reports", tags=["reports"])
@@ -74,7 +75,7 @@ def get_schema(_: ViewerUser) -> dict[str, Any]:
 @router.get("/scans/{scan_id}")
 @limiter.limit("20/minute")
 def scan_report(
-    request: Request, scan_id: uuid.UUID, user: ViewerUser, db: DbSession, format: Format = Query(Format.HTML)  # noqa: A002
+    request: Request, scan_id: uuid.UUID, user: TesterUser, db: DbSession, format: Format = Query(Format.HTML)  # noqa: A002
 ) -> Response:
     scan = db.get(Scan, scan_id)
     if scan is None:
@@ -90,7 +91,7 @@ def scan_report(
 @router.get("/targets/{target_id}")
 @limiter.limit("20/minute")
 def target_report(
-    request: Request, target_id: uuid.UUID, user: ViewerUser, db: DbSession, format: Format = Query(Format.HTML)  # noqa: A002
+    request: Request, target_id: uuid.UUID, user: TesterUser, db: DbSession, format: Format = Query(Format.HTML)  # noqa: A002
 ) -> Response:
     target = db.get(Target, target_id)
     if target is None:

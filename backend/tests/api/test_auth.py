@@ -78,8 +78,11 @@ def test_inactive_user_cannot_log_in(
 ) -> None:
     user = create_user(is_active=False)
     response = login(client, user.email)
-    assert response.status_code == 401
-    assert response.json() == {"detail": "Invalid email or password"}
+    assert response.status_code == 403  # the right password: told to wait for approval
+    assert "not active yet" in response.json()["detail"]
+    assert SESSION_COOKIE not in response.headers.get("set-cookie", "")
+    wrong = login(client, user.email, "Wrong-password-123")
+    assert wrong.json() == {"detail": "Invalid email or password"}  # a wrong password reveals nothing
 
 
 def test_login_rejects_unknown_fields_and_bad_email(client: TestClient, csrf: Csrf) -> None:

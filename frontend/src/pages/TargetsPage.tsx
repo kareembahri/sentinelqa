@@ -102,7 +102,7 @@ export function TargetsPage() {
                     )}
                   </td>
                   <td className="px-4 py-3 text-slate-500">{formatDateTime(target.created_at)}</td>
-                  <td className="px-4 py-3"><ReportButtons path={`/reports/targets/${target.id}`} compact /></td>
+                  <td className="px-4 py-3">{canEdit(user) ? <ReportButtons path={`/reports/targets/${target.id}`} compact /> : <span className="text-xs text-slate-500">Testers and admins</span>}</td>
                 </tr>
               ))}
             </tbody>

@@ -103,7 +103,11 @@ export function ScanDetailPage() {
               Download this scan's results: findings with proof and fixes, test results, and what was checked.
               Confirmed and suspected findings are kept in separate sections. Cookies and tokens are removed from the proof.
             </p>
-            <ReportButtons path={`/reports/scans/${data.id}`} />
+            {canEdit(user) ? (
+              <ReportButtons path={`/reports/scans/${data.id}`} />
+            ) : (
+              <p className="text-sm text-slate-500">Reports are available to testers and admins.</p>
+            )}
           </Card>
         )}
 

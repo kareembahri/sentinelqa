@@ -145,6 +145,9 @@ def test_tester_gets_an_explanation_that_is_stored_and_audited(
     listed = client.get("/api/ai/insights", params={"finding_id": str(finding.id)}).json()
     assert [item["id"] for item in listed] == [body["id"]]
 
+    login_as(Role.VIEWER)  # an explanation is built from the evidence, which viewers do not see
+    assert client.get("/api/ai/insights", params={"finding_id": str(finding.id)}).json() == []
+
 
 def test_ai_can_never_change_the_finding(
     client: TestClient, login_as: Callable[[Role], User], csrf: Csrf, scan_with_finding: tuple[Scan, Finding],

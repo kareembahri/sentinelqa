@@ -15,7 +15,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, status
 from sqlalchemy import case, or_, select
 
 from app.audit import client_ip, record
-from app.models import Finding, FindingStatus, Severity
+from app.models import Finding, FindingStatus, Role, Severity, User
 from app.schemas import FindingOut, FindingUpdate
 from app.security.deps import CSRF_DOC, DbSession, TesterUser, ViewerUser
 
@@ -28,6 +28,17 @@ SEVERITY_RANK = case(
 )
 
 
+def _for_reader(finding: Finding, reader: User) -> FindingOut:
+    """Viewers see what was found and how bad it is, but not the evidence or the steps to
+    reproduce it: those are attack instructions, meant for testers and admins."""
+    out = FindingOut.model_validate(finding)
+    if reader.role == Role.VIEWER:
+        out = out.model_copy(
+            update={"evidence": {}, "reproduction_steps": None, "verification_guidance": None, "details_hidden": True}
+        )
+    return out
+
+
 def _get_finding(db: DbSession, finding_id: uuid.UUID) -> Finding:
     finding = db.get(Finding, finding_id)
     if finding is None:
@@ -37,7 +48,7 @@ def _get_finding(db: DbSession, finding_id: uuid.UUID) -> Finding:
 
 @router.get("", response_model=list[FindingOut])
 def list_findings(
-    _: ViewerUser,
+    reader: ViewerUser,
     db: DbSession,
     scan_id: uuid.UUID | None = None,
     severity: Severity | None = None,
@@ -47,7 +58,7 @@ def list_findings(
     q: str | None = Query(None, max_length=100, description="Text search in title, URL and CWE"),
     limit: int = Query(100, ge=1, le=500),
     offset: int = Query(0, ge=0),
-) -> list[Finding]:
+) -> list[FindingOut]:
     query = select(Finding).order_by(SEVERITY_RANK, Finding.title, Finding.url)
     if scan_id is not None:
         query = query.where(Finding.scan_id == scan_id)
@@ -62,12 +73,12 @@ def list_findings(
     if q:
         pattern = f"%{q}%"  # bound as a parameter: no SQL injection through the search box
         query = query.where(or_(Finding.title.ilike(pattern), Finding.url.ilike(pattern), Finding.cwe.ilike(pattern)))
-    return list(db.scalars(query.limit(limit).offset(offset)))
+    return [_for_reader(finding, reader) for finding in db.scalars(query.limit(limit).offset(offset))]
 
 
 @router.get("/{finding_id}", response_model=FindingOut)
-def get_finding(finding_id: uuid.UUID, _: ViewerUser, db: DbSession) -> Finding:
-    return _get_finding(db, finding_id)
+def get_finding(finding_id: uuid.UUID, reader: ViewerUser, db: DbSession) -> FindingOut:
+    return _for_reader(_get_finding(db, finding_id), reader)
 
 
 @router.patch("/{finding_id}", response_model=FindingOut, dependencies=[CSRF_DOC])

@@ -106,6 +106,8 @@ export interface Finding {
   owasp_category: string | null;
   verified_by: string | null;
   verified_at: string | null;
+  /** True when the evidence and steps were left out because you are a viewer. */
+  details_hidden?: boolean;
 }
 
 export interface TestResult {

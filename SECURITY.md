@@ -35,6 +35,8 @@ Only the latest version on the `main` branch receives fixes.
 | Sessions | Signed token in an HttpOnly, SameSite=Strict cookie; logout and role changes invalidate every copy of the cookie | `tests/api/test_auth.py`, `tests/api/test_users_and_rbac.py` |
 | CSRF | Every change (POST/PATCH/PUT/DELETE) needs a signed token in a header that other sites cannot read | `tests/security/test_route_protection.py` |
 | Permissions | Three roles (viewer, tester, admin); **every** endpoint is listed with its required role and tested automatically | `tests/security/test_route_protection.py` |
+| New accounts | Anyone can ask for an account, but it starts switched off with the lowest role (viewer) until an admin approves it; the form gives the same answer for known and new emails and is rate limited | `tests/api/test_register.py` |
+| Viewers | See results and progress, but not evidence, reproduction steps or reports (those explain how to attack the site) | `tests/api/test_findings.py`, `tests/api/test_reports.py` |
 | Who can be scanned (SSRF) | Allowlist of hosts; every resolved IP address checked; cloud metadata and other dangerous ranges always blocked; checked again before every request and redirect | `tests/security/test_target_guard.py`, `tests/unit/test_crawler.py` |
 | Active attacks | Only on lab targets; ZAP is on an internal Docker network without internet; ZAP runs in protect mode with a target-only scope | `tests/integration/test_worker_security.py`, `tests/unit/test_zap_active.py` |
 | Honest results | ZAP findings are never auto-confirmed; SentinelQA's own checks are confirmed only if an independent second run agrees; a person's "confirmed" or "false positive" verdict needs a note and is audited | `tests/api/test_findings.py`, `tests/unit/test_security_checks.py` |
@@ -60,7 +62,7 @@ upgrading (FastAPI 0.162.4, Starlette 1.10.0, PyJWT 2.15.1, pytest 9.2.0). These
 
 ## Known limitations
 
-- There is no password reset or two-factor login yet. Passwords are set by an admin.
+- There is no password reset or two-factor login yet. People choose a password when they ask for an account; an admin must approve it.
 - The development setup serves plain HTTP on `127.0.0.1`. That is fine on one computer,
   not on a network.
 - Automated scanning cannot prove a website is secure; reports say so explicitly.
