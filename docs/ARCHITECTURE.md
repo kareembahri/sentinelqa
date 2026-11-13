@@ -396,7 +396,8 @@ without being listed. All paths start with `/api`.
 | Findings | `GET /findings` (filters: scan, severity, status, source, text), `GET /findings/{id}`, `PATCH /findings/{id}` (verdict + note) |
 | Reports (testers and admins) | `GET /reports/scans/{id}?format=html\|pdf\|json`, `GET /reports/targets/{id}?format=...`, `GET /reports/schema` |
 | AI (optional) | `GET /ai/status`, `GET /ai/insights`, `POST /ai/findings/{id}/explanation`, `POST /ai/scans/{id}/summary` |
-| Dashboard | `GET /stats/overview` |
+| Dashboard | `GET /stats/overview`, `GET /stats/scores` (A-F grade per website), `GET /stats/activity` (live feed) |
+| Scheduled scans | `GET /schedules`, `POST /schedules` (tester), `PATCH /schedules/{id}` (pause or resume), `DELETE /schedules/{id}` |
 | Audit (admin) | `GET /audit` |
 | Health | `GET /health` |
 

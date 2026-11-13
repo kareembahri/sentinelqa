@@ -84,8 +84,8 @@ SentinelQA itself, and comparing two scans to show what changed.
 
 | | |
 |---|---|
-| Backend tests | 501 |
-| Dashboard tests | 71 |
+| Backend tests | 531 |
+| Dashboard tests | 78 |
 | Browser QA tests run against Juice Shop | 46 (45 pass, 1 real problem found) |
 | Security findings on Juice Shop | 33 (10 from SentinelQA's own checks, 23 grouped from 751 ZAP alerts) |
 | Confirmed by hand | SQL injection in product search (high) |

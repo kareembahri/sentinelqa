@@ -20,6 +20,7 @@ from app.models import (
 )
 
 EXPECTED_TABLES = {
+    "schedules",
     "users",
     "targets",
     "scans",

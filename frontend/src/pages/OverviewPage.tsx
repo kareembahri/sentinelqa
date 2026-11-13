@@ -1,10 +1,10 @@
 import { Link } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-import { ACTIVE_STATUSES, SEVERITIES, type Overview } from "../api/types";
+import { ACTIVE_STATUSES, SEVERITIES, type ActivityEvent, type ActivityKind, type Overview, type TargetScore } from "../api/types";
 import { useApi } from "../api/useApi";
-import { Card, EmptyState, ErrorBox, PageHeader, ProgressBar, SEVERITY_COLORS, Spinner, StatusBadge } from "../components/ui";
-import { formatDateTime, percent, SCAN_TYPE_LABELS } from "../lib/format";
+import { Card, EmptyState, ErrorBox, GradeBadge, PageHeader, ProgressBar, SEVERITY_COLORS, Spinner, StatusBadge } from "../components/ui";
+import { formatDateTime, percent, SCAN_TYPE_LABELS, timeAgo } from "../lib/format";
 import { useTheme } from "../lib/theme";
 
 function Stat({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
@@ -14,6 +14,89 @@ function Stat({ label, value, hint }: { label: string; value: string | number; h
       <p className="mt-2 text-4xl font-semibold tabular-nums leading-none tracking-tight text-slate-900">{value}</p>
       {hint && <p className="mt-2 text-xs text-slate-500">{hint}</p>}
     </div>
+  );
+}
+
+const ACTIVITY_DOTS: Record<ActivityKind, string> = {
+  scan_queued: "bg-slate-400",
+  scan_running: "bg-blue-500 animate-pulse",
+  scan_completed: "bg-emerald-500",
+  scan_failed: "bg-red-500",
+  scan_cancelled: "bg-amber-500",
+  finding_confirmed: "bg-red-500",
+  finding_false_positive: "bg-slate-400",
+};
+
+/** A-F grade per website, from its latest security scan. */
+function Grades() {
+  const { data, error, loading } = useApi<TargetScore[]>("/stats/scores");
+  return (
+    <Card title="Security grades">
+      {loading && !data && <Spinner label="Loading the grades" rows={2} />}
+      {error && !data && <ErrorBox message={error.message} />}
+      {data && data.length === 0 && <EmptyState title="No websites yet">Add a target to see its grade here.</EmptyState>}
+      {data && data.length > 0 && (
+        <ul className="divide-y divide-slate-200/60">
+          {data.map((item) => (
+            <li key={item.target_id} className="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
+              <GradeBadge grade={item.grade} score={item.score} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-slate-900">{item.target_name}</p>
+                <p className="text-xs text-slate-500">
+                  {item.grade
+                    ? `${item.score}/100 · ${item.open_by_severity.critical + item.open_by_severity.high} serious, ${item.open_by_severity.medium} medium open · scanned ${timeAgo(item.scanned_at)}`
+                    : "No security scan yet"}
+                </p>
+              </div>
+              {item.scan_id && (
+                <Link to={`/findings?scan=${item.scan_id}`} className="shrink-0 text-xs font-medium text-accent-700 underline-offset-4 hover:underline">
+                  Findings
+                </Link>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-3 text-xs text-slate-500">
+        Starts at 100 and loses points for each open problem; suspected ones count half. A 90+, B 80+, C 70+, D 60+, F below.
+      </p>
+    </Card>
+  );
+}
+
+/** What is happening right now, refreshed every 15 seconds. */
+function LiveActivity() {
+  const { data, error, loading } = useApi<ActivityEvent[]>("/stats/activity?limit=8", () => 15000);
+  return (
+    <Card
+      title="Live activity"
+      action={
+        <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+          <span className="relative flex h-2 w-2" aria-hidden>
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent-500 opacity-60 motion-reduce:hidden" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-accent-500" />
+          </span>
+          Live
+        </span>
+      }
+    >
+      {loading && !data && <Spinner label="Loading recent activity" rows={2} />}
+      {error && !data && <ErrorBox message={error.message} />}
+      {data && data.length === 0 && <EmptyState title="Nothing has happened yet">Start a scan and it will appear here.</EmptyState>}
+      {data && data.length > 0 && (
+        <ol className="relative space-y-4 before:absolute before:inset-y-1 before:left-[5px] before:w-px before:bg-slate-200">
+          {data.map((event) => (
+            <li key={`${event.kind}-${event.link}-${event.at}`} className="relative flex items-start gap-3 pl-6">
+              <span className={`absolute left-0 top-1.5 h-[11px] w-[11px] rounded-full ring-4 ring-surface ${ACTIVITY_DOTS[event.kind]}`} aria-hidden />
+              <div className="min-w-0 flex-1">
+                <Link to={event.link} className="block truncate text-sm text-slate-800 hover:underline">{event.text}</Link>
+                <p className="text-xs text-slate-500"><time dateTime={event.at} title={formatDateTime(event.at)}>{timeAgo(event.at)}</time></p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Card>
   );
 }
 
@@ -61,6 +144,11 @@ export function OverviewPage() {
         </div>
         <span className="pointer-events-none absolute z-10 inset-y-0 left-0 w-[10%] animate-sweep bg-gradient-to-r from-transparent via-accent-500/25 to-transparent" aria-hidden />
         <span className="pointer-events-none absolute z-10 inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent-500/60 to-transparent" aria-hidden />
+      </div>
+
+      <div className="mb-6 grid gap-6 lg:grid-cols-2">
+        <Grades />
+        <LiveActivity />
       </div>
 
       <div className="mb-6 grid gap-6 lg:grid-cols-2">

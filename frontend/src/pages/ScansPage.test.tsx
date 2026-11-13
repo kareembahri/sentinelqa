@@ -89,3 +89,42 @@ describe("ScansPage", () => {
     expect(screen.queryByRole("button", { name: "New scan" })).not.toBeInTheDocument();
   });
 });
+
+describe("Scheduled scans", () => {
+  const weekly = {
+    id: "sch1", target_id: LAB.id, target_name: "Juice Shop", type: "security", frequency: "weekly", options: { active: false },
+    enabled: true, next_run_at: "2099-01-01T00:00:00Z", last_run_at: null, last_scan_id: null, last_error: null,
+    created_at: "2026-11-13T00:00:00Z",
+  };
+
+  it("lists schedules and lets a tester add one with the same safe options as a normal scan", async () => {
+    const user = userEvent.setup();
+    const { calls } = fakeApi({
+      "GET /auth/me": USER,
+      "GET /targets?limit=200": [PUBLIC],
+      "GET /scans?limit=100": [],
+      "GET /schedules": [weekly],
+      "GET /auth/csrf": { csrf_token: "t" },
+      "POST /schedules": { ...weekly, id: "sch2" },
+    });
+    renderApp(<ScansPage />, "/scans");
+    expect(await screen.findByText("Security scan of Juice Shop")).toBeInTheDocument();
+    expect(screen.getByText(/Every week/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Add schedule" }));
+    await user.selectOptions(screen.getByLabelText("How often"), "daily");
+    await user.click(screen.getByRole("button", { name: "Save schedule" }));
+    await waitFor(() => expect(calls.some((call) => call.method === "POST" && call.path === "/schedules")).toBe(true));
+    const sent = calls.find((call) => call.method === "POST" && call.path === "/schedules");
+    // a public website never gets the attack test, even from a schedule
+    expect(sent?.body).toEqual({ target_id: PUBLIC.id, type: "security", options: { active: false }, frequency: "daily" });
+  });
+
+  it("does not let viewers change schedules", async () => {
+    fakeApi({ "GET /auth/me": { ...USER, role: "viewer" }, "GET /targets?limit=200": [LAB], "GET /scans?limit=100": [], "GET /schedules": [weekly] });
+    renderApp(<ScansPage />, "/scans");
+    expect(await screen.findByText("Security scan of Juice Shop")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add schedule" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Pause" })).not.toBeInTheDocument();
+  });
+});

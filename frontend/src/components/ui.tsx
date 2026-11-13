@@ -30,12 +30,48 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
   );
 }
 
-export function Spinner({ label = "Loading" }: { label?: string }) {
+/**
+ * Shown while something loads: soft grey shapes that pulse where the content will appear,
+ * so the page feels instant and does not jump. Screen readers hear the label instead.
+ */
+export function Spinner({ label = "Loading", rows = 3 }: { label?: string; rows?: number }) {
   return (
-    <div role="status" className="flex items-center gap-3 p-6 text-sm text-slate-500">
-      <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-200 border-t-accent-500" aria-hidden />
-      {label}…
+    <div role="status" aria-live="polite" className="space-y-3 py-2">
+      <span className="sr-only">{label}…</span>
+      <div className="h-5 w-1/3 animate-pulse rounded-md bg-slate-200/80" aria-hidden />
+      {Array.from({ length: rows }, (_, index) => (
+        <div
+          key={index}
+          className="h-14 animate-pulse rounded-xl bg-slate-200/60"
+          style={{ animationDelay: `${index * 120}ms` }}
+          aria-hidden
+        />
+      ))}
     </div>
+  );
+}
+
+const GRADE_STYLES: Record<string, string> = {
+  A: "bg-emerald-500/15 text-emerald-700 ring-emerald-500/40",
+  B: "bg-sky-500/15 text-sky-700 ring-sky-500/40",
+  C: "bg-amber-500/15 text-amber-700 ring-amber-500/40",
+  D: "bg-amber-600/15 text-amber-800 ring-amber-600/40",
+  F: "bg-red-500/15 text-red-700 ring-red-500/40",
+};
+
+/** The website's security grade, A (best) to F, as a letter tile. "—" when it was never scanned. */
+export function GradeBadge({ grade, score, size = "md" }: { grade: string | null; score?: number | null; size?: "sm" | "md" | "lg" }) {
+  const box = size === "lg" ? "h-14 w-14 text-2xl" : size === "sm" ? "h-7 w-7 text-sm" : "h-10 w-10 text-lg";
+  const label = grade ? `Security grade ${grade}${score != null ? `, ${score} out of 100` : ""}` : "No security grade yet";
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      title={label}
+      className={`inline-grid shrink-0 place-items-center rounded-xl font-semibold ring-1 ring-inset ${box} ${grade ? GRADE_STYLES[grade] : "bg-slate-100 text-slate-400 ring-slate-300/70"}`}
+    >
+      {grade ?? "—"}
+    </span>
   );
 }
 

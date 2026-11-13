@@ -5,12 +5,33 @@ target, so re-running a scan does not double the numbers on the charts.
 """
 
 import uuid
+from datetime import datetime
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from sqlalchemy import func, select
 
-from app.models import Finding, FindingStatus, Scan, ScanStatus, ScanType, Severity, Target, TestOutcome, TestResult
-from app.schemas import OverviewFindings, OverviewOut, OverviewScans, OverviewTests, ScanOut
+from app.models import (
+    Finding,
+    FindingStatus,
+    Scan,
+    ScanStatus,
+    ScanType,
+    Severity,
+    Target,
+    TestOutcome,
+    TestResult,
+    ensure_utc,
+)
+from app.schemas import (
+    ActivityEvent,
+    OverviewFindings,
+    OverviewOut,
+    OverviewScans,
+    OverviewTests,
+    ScanOut,
+    TargetScore,
+)
+from app.scoring import grade_for
 from app.security.deps import DbSession, ViewerUser
 
 router = APIRouter(prefix="/stats", tags=["stats"])
@@ -88,3 +109,91 @@ def overview(_: ViewerUser, db: DbSession) -> OverviewOut:
         ),
         recent_scans=[ScanOut.model_validate(scan) for scan in recent],
     )
+
+
+@router.get("/scores", response_model=list[TargetScore])
+def scores(_: ViewerUser, db: DbSession) -> list[TargetScore]:
+    """The A-F security grade of every website, from its latest completed security scan."""
+    latest: dict[uuid.UUID, Scan] = {}
+    for scan in db.scalars(
+        select(Scan)
+        .where(Scan.type == ScanType.SECURITY, Scan.status == ScanStatus.COMPLETED)
+        .order_by(Scan.target_id, Scan.finished_at.desc(), Scan.queued_at.desc())
+    ):
+        latest.setdefault(scan.target_id, scan)
+
+    results: list[TargetScore] = []
+    for target in db.scalars(select(Target).order_by(Target.name)):
+        latest_scan = latest.get(target.id)
+        if latest_scan is None:
+            results.append(TargetScore(
+                target_id=target.id, target_name=target.name, grade=None, score=None, scan_id=None,
+                scanned_at=None, open_by_severity={level.value: 0 for level in Severity},
+            ))
+            continue
+        rows = db.execute(select(Finding.severity, Finding.status).where(Finding.scan_id == latest_scan.id)).all()
+        grade = grade_for([(severity, finding_status) for severity, finding_status in rows])
+        open_counts = {level.value: 0 for level in Severity}
+        for severity, finding_status in rows:
+            if finding_status in (FindingStatus.CONFIRMED, FindingStatus.SUSPECTED):
+                open_counts[severity.value] += 1
+        results.append(TargetScore(
+            target_id=target.id, target_name=target.name, grade=grade.letter, score=grade.score,
+            scan_id=latest_scan.id, scanned_at=latest_scan.finished_at, open_by_severity=open_counts,
+        ))
+    return results
+
+
+SCAN_LABELS = {ScanType.CRAWL: "Website crawl", ScanType.QA: "Browser QA tests", ScanType.SECURITY: "Security scan",
+               ScanType.FULL: "Full scan"}
+
+
+@router.get("/activity", response_model=list[ActivityEvent])
+def activity(_: ViewerUser, db: DbSession, limit: int = Query(15, ge=1, le=50)) -> list[ActivityEvent]:
+    """What happened recently: scans starting and finishing, and findings verified by a person.
+
+    Only titles, severities and times: no evidence and no email addresses, so every role may see it.
+    """
+    names = dict(db.execute(select(Target.id, Target.name)).tuples().all())
+    events: list[ActivityEvent] = []
+
+    for scan in db.scalars(select(Scan).order_by(Scan.queued_at.desc()).limit(limit)):
+        label = f"{SCAN_LABELS[scan.type]} of {names.get(scan.target_id, 'a target')}"
+        link = f"/scans/{scan.id}"
+        when: datetime = scan.finished_at or scan.started_at or scan.queued_at
+        if scan.status == ScanStatus.COMPLETED:
+            events.append(ActivityEvent(kind="scan_completed", at=when, text=f"{label} finished", link=link))
+        elif scan.status == ScanStatus.FAILED:
+            events.append(ActivityEvent(kind="scan_failed", at=when, text=f"{label} failed", link=link))
+        elif scan.status == ScanStatus.CANCELLED:
+            events.append(ActivityEvent(kind="scan_cancelled", at=when, text=f"{label} was cancelled", link=link))
+        elif scan.status == ScanStatus.RUNNING:
+            events.append(ActivityEvent(
+                kind="scan_running", at=when, text=f"{label} is running ({scan.progress_pct}%)", link=link,
+            ))
+        else:
+            events.append(ActivityEvent(kind="scan_queued", at=when, text=f"{label} is waiting to start", link=link))
+
+    verified = db.scalars(
+        select(Finding)
+        .where(Finding.verified_at.is_not(None))
+        .order_by(Finding.verified_at.desc())
+        .limit(limit)
+    )
+    for finding in verified:
+        if finding.verified_at is None:  # for the type checker; filtered in the query
+            continue
+        if finding.status == FindingStatus.CONFIRMED:
+            events.append(ActivityEvent(
+                kind="finding_confirmed", at=finding.verified_at, text=f"{finding.title} confirmed",
+                link=f"/findings/{finding.id}", severity=finding.severity,
+            ))
+        elif finding.status == FindingStatus.FALSE_POSITIVE:
+            events.append(ActivityEvent(
+                kind="finding_false_positive", at=finding.verified_at,
+                text=f"{finding.title} marked as a false positive", link=f"/findings/{finding.id}",
+                severity=finding.severity,
+            ))
+
+    events.sort(key=lambda event: ensure_utc(event.at), reverse=True)
+    return events[:limit]

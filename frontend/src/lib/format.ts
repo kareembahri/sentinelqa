@@ -48,3 +48,22 @@ export function scanOptionLabel(
   const label = parts.join(" · ");
   return scan.status === "completed" ? label : `${label} (${SCAN_STATUS_LABELS[scan.status].toLowerCase()})`;
 }
+
+/** "just now", "5 min ago", "3 h ago", "2 days ago"; and "in 4 h" for future times. */
+export function timeAgo(iso: string | null | undefined, now: Date = new Date()): string {
+  if (!iso) return "—";
+  const time = new Date(iso).getTime();
+  if (Number.isNaN(time)) return "—";
+  const seconds = Math.round((now.getTime() - time) / 1000);
+  const future = seconds < 0;
+  const abs = Math.abs(seconds);
+  let text: string;
+  if (abs < 45) return future ? "in a moment" : "just now";
+  else if (abs < 3600) text = `${Math.round(abs / 60)} min`;
+  else if (abs < 86400) text = `${Math.round(abs / 3600)} h`;
+  else {
+    const days = Math.round(abs / 86400);
+    text = `${days} day${days === 1 ? "" : "s"}`;
+  }
+  return future ? `in ${text}` : `${text} ago`;
+}

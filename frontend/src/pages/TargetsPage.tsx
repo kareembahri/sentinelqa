@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from "react";
 
 import { ApiError, apiRequest } from "../api/client";
-import { canEdit, type Target } from "../api/types";
+import { canEdit, type Target, type TargetScore } from "../api/types";
 import { useApi } from "../api/useApi";
 import { useAuth } from "../auth/AuthContext";
 import { ReportButtons } from "../components/ReportButtons";
-import { buttonClass, Card, EmptyState, ErrorBox, inputClass, labelClass, PageHeader, secondaryButtonClass, Spinner } from "../components/ui";
+import { buttonClass, Card, EmptyState, ErrorBox, GradeBadge, inputClass, labelClass, PageHeader, secondaryButtonClass, Spinner } from "../components/ui";
 import { formatDateTime } from "../lib/format";
 
 function AddTargetForm({ onAdded, onClose }: { onAdded: () => void; onClose: () => void }) {
@@ -64,6 +64,8 @@ function AddTargetForm({ onAdded, onClose }: { onAdded: () => void; onClose: () 
 export function TargetsPage() {
   const { user } = useAuth();
   const { data, error, loading, reload } = useApi<Target[]>("/targets?limit=200");
+  const scores = useApi<TargetScore[]>("/stats/scores");
+  const gradeOf = new Map((scores.data ?? []).map((item) => [item.target_id, item]));
   const [adding, setAdding] = useState(false);
 
   return (
@@ -82,6 +84,7 @@ export function TargetsPage() {
           <table className="min-w-full divide-y divide-slate-200 text-sm">
             <thead className="bg-slate-50/70 text-left text-xs font-medium text-slate-500">
               <tr>
+                <th scope="col" className="px-4 py-3">Grade</th>
                 <th scope="col" className="px-4 py-3">Name</th>
                 <th scope="col" className="px-4 py-3">Address</th>
                 <th scope="col" className="px-4 py-3">Type</th>
@@ -92,6 +95,7 @@ export function TargetsPage() {
             <tbody className="divide-y divide-slate-100">
               {data.map((target) => (
                 <tr key={target.id}>
+                  <td className="px-4 py-3"><GradeBadge grade={gradeOf.get(target.id)?.grade ?? null} score={gradeOf.get(target.id)?.score} size="sm" /></td>
                   <td className="px-4 py-3 font-medium text-slate-900">{target.name}</td>
                   <td className="px-4 py-3 font-mono text-xs text-slate-600">{target.base_url}</td>
                   <td className="px-4 py-3">

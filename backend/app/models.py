@@ -152,6 +152,11 @@ class InsightKind(enum.StrEnum):
     MISSING_SCENARIOS = "missing_scenarios"
 
 
+class ScheduleFrequency(enum.StrEnum):
+    DAILY = "daily"
+    WEEKLY = "weekly"
+
+
 class ReportFormat(enum.StrEnum):
     PDF = "pdf"
     HTML = "html"
@@ -376,3 +381,23 @@ class AuditLog(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, index=True
     )
+
+
+class Schedule(Base):
+    """A scan that the worker starts by itself, every day or every week."""
+
+    __tablename__ = "schedules"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    target_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("targets.id", ondelete="CASCADE"), index=True)
+    # Scheduled scans run with this person's rights and appear as started by them.
+    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    type: Mapped[ScanType] = mapped_column(_enum(ScanType, "scan_type"))
+    options: Mapped[dict[str, Any]] = mapped_column(JSONType, default=dict)
+    frequency: Mapped[ScheduleFrequency] = mapped_column(_enum(ScheduleFrequency, "schedule_frequency"))
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    next_run_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_scan_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("scans.id", ondelete="SET NULL"))
+    last_error: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

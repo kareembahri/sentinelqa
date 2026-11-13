@@ -17,7 +17,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app.config import get_settings
 from app.db import get_engine
-from worker.jobs import claim_next_job, recover_stale_jobs, run_scan_job
+from worker.jobs import claim_next_job, enqueue_due_schedules, recover_stale_jobs, run_scan_job
 from worker.scanner.http_fetcher import HttpxFetcher
 
 POLL_SECONDS = 2.0
@@ -49,6 +49,9 @@ def main() -> int:
     while not stop.is_set():
         try:
             with session_factory() as db:
+                started = enqueue_due_schedules(db, settings)
+                if started:
+                    logger.info("Queued %d scheduled scan(s)", started)
                 job = claim_next_job(db, worker_id)
                 if job is None:
                     stop.wait(POLL_SECONDS)

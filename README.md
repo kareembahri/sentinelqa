@@ -20,6 +20,8 @@ Python · FastAPI · PostgreSQL · Playwright · pytest · OWASP ZAP · React ·
 | **Security scan** | Passive checks (security headers, cookie flags, HTTPS/HSTS, version disclosure, directory listing, verbose errors) plus, on lab targets only, an OWASP ZAP spider and active scan | Findings with severity, CWE, OWASP Top 10 category, evidence, reproduction steps and fix advice |
 | **Review** | A person records a verdict on each finding (confirmed, false positive, informational) with a required note | An audited trail of who decided what, and why |
 | **Reports** | One scan or a whole target, as PDF, HTML or JSON (with a published JSON Schema) | Sample reports below |
+| **Security grade** | Each website gets a grade from A to F, worked out from its open findings, so anyone can understand the result at a glance | Overview and Targets pages |
+| **Scheduled scans** | Any scan can repeat every day or every week; the worker starts it by itself, with the same safety checks as a scan started by hand | Scans page |
 | **Accounts and roles** | People can ask for an account; you approve it. Viewers follow scans and read results; testers also see the evidence, run scans and download reports; admins manage everything | Activity log of every login and change |
 
 **Honest results by design.** OWASP ZAP alerts are never confirmed automatically. SentinelQA's
@@ -38,7 +40,7 @@ confirmed, suspected and informational findings in separate sections.
 
 ![Test results](docs/images/test-results.png)
 
-The dashboard also has a dark mode and phone layouts.
+The dashboard also has a dark mode, phone layouts, a live activity feed, and a search box that opens with **Ctrl + K** to jump to any page or finding.
 
 ## Real results on OWASP Juice Shop
 
@@ -136,8 +138,8 @@ Everything listens on `127.0.0.1` only, so nobody else on your network can reach
 
 | What | How many | Where |
 |---|---|---|
-| Backend: unit, API, integration, security and error-handling tests | 501 | `backend/tests/` |
-| Dashboard: component and page tests | 71 | `frontend/src/**/*.test.tsx` |
+| Backend: unit, API, integration, security and error-handling tests | 531 | `backend/tests/` |
+| Dashboard: component and page tests | 78 | `frontend/src/**/*.test.tsx` |
 | Browser QA suites against a live Juice Shop | 46 | `backend/qa_suites/` |
 | Code checks | ruff, mypy, bandit, pip-audit, npm audit, TypeScript | `backend/scripts/check.sh` |
 | Secret scanning of the whole git history | gitleaks | CI |

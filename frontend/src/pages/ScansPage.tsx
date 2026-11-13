@@ -5,6 +5,7 @@ import { ApiError, apiRequest } from "../api/client";
 import { ACTIVE_STATUSES, canEdit, type Scan, type ScanStatus, type Target } from "../api/types";
 import { useApi } from "../api/useApi";
 import { useAuth } from "../auth/AuthContext";
+import { Schedules } from "../components/Schedules";
 import { buttonClass, Card, EmptyState, ErrorBox, inputClass, labelClass, PageHeader, ProgressBar, secondaryButtonClass, Spinner, StatusBadge } from "../components/ui";
 import { formatDateTime, formatDuration, SCAN_STATUS_LABELS, SCAN_TYPE_LABELS } from "../lib/format";
 
@@ -209,6 +210,10 @@ export function ScansPage() {
           </table>
         </div>
         </>
+      )}
+
+      {targets.data && (
+        <div className="mt-8"><Schedules targets={targets.data} canChange={canEdit(user)} /></div>
       )}
     </>
   );

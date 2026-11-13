@@ -191,6 +191,19 @@ Open **http://localhost:8080**. To go back to the development server:
 docker compose up -d --build frontend
 ```
 
+## Security grades and scheduled scans
+
+- **Grade (A-F):** every website starts at 100 points and loses points for each open problem in its
+  latest completed security scan: critical 40, high 20, medium 6, low 2 (suspected ones count half;
+  informational notes and false positives count nothing). A 90+, B 80+, C 70+, D 60+, F below.
+  The rules are in `backend/app/scoring.py`.
+- **Scheduled scans:** on the Scans page, *Add schedule* repeats a scan every day or every week. The
+  first one starts within a minute. The worker checks every rule again each time (allowlist, lab-only
+  attacks, valid options) and skips a run, with the reason shown, if something is wrong or the previous
+  scheduled scan is still running, or the person who created it is no longer allowed to start scans.
+  Schedules only run while SentinelQA (the worker) is running.
+- **Search:** press **Ctrl + K** (Cmd + K on a Mac) anywhere in the dashboard.
+
 ## Opening the dashboard on your phone (home Wi-Fi only)
 
 Normally only this computer can open SentinelQA. To use it on your phone at home:

@@ -7,6 +7,7 @@ runs it; the dashboard polls GET /api/scans/{id} for progress.
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
 from fastapi.responses import FileResponse
@@ -121,23 +122,19 @@ def _test_summary(db: DbSession, scan_id: uuid.UUID) -> TestSummary:
     )
 
 
-@router.post("", response_model=ScanOut, status_code=status.HTTP_202_ACCEPTED, dependencies=[CSRF_DOC])
-@limiter.limit("10/minute")
-def create_scan(request: Request, payload: ScanCreate, actor: TesterUser, db: DbSession) -> Scan:
-    if payload.type not in AVAILABLE_TYPES:
+def check_scan_allowed(target: Target, scan_type: ScanType, options: dict[str, Any]) -> None:
+    """Rules for every scan, started by hand or by a schedule. Raises a 400 with the reason."""
+    if scan_type not in AVAILABLE_TYPES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Scan type '{payload.type.value}' is not available yet. Supported now: crawl, qa, security.",
+            detail=f"Scan type '{scan_type.value}' is not available yet. Supported now: crawl, qa, security.",
         )
-    target = db.get(Target, payload.target_id)
-    if target is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Target not found")
-    if payload.type == ScanType.QA and payload.options.get("profile") in STATE_CHANGING_QA_PROFILES and not target.is_lab:
+    if scan_type == ScanType.QA and options.get("profile") in STATE_CHANGING_QA_PROFILES and not target.is_lab:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="This QA profile registers users and logs in, so it is only allowed on lab targets",
         )
-    if payload.type == ScanType.SECURITY and payload.options.get("active"):
+    if scan_type == ScanType.SECURITY and options.get("active"):
         if not target.is_lab:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -148,6 +145,15 @@ def create_scan(request: Request, payload: ScanCreate, actor: TesterUser, db: Db
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Active scanning needs OWASP ZAP, which is not configured on this server",
             )
+
+
+@router.post("", response_model=ScanOut, status_code=status.HTTP_202_ACCEPTED, dependencies=[CSRF_DOC])
+@limiter.limit("10/minute")
+def create_scan(request: Request, payload: ScanCreate, actor: TesterUser, db: DbSession) -> Scan:
+    target = db.get(Target, payload.target_id)
+    if target is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Target not found")
+    check_scan_allowed(target, payload.type, payload.options)
 
     active = db.scalar(
         select(func.count()).select_from(Scan).where(Scan.started_by == actor.id, Scan.status.in_(ACTIVE))

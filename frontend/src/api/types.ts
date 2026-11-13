@@ -155,3 +155,43 @@ export interface AiInsight {
   model: string;
   created_at: string;
 }
+
+/** A website's A-F security grade (null until it has had a security scan). */
+export interface TargetScore {
+  target_id: string;
+  target_name: string;
+  grade: "A" | "B" | "C" | "D" | "F" | null;
+  score: number | null;
+  scan_id: string | null;
+  scanned_at: string | null;
+  open_by_severity: Record<Severity, number>;
+}
+
+export type ActivityKind =
+  | "scan_queued" | "scan_running" | "scan_completed" | "scan_failed" | "scan_cancelled"
+  | "finding_confirmed" | "finding_false_positive";
+
+export interface ActivityEvent {
+  kind: ActivityKind;
+  at: string;
+  text: string;
+  link: string;
+  severity: Severity | null;
+}
+
+export type ScheduleFrequency = "daily" | "weekly";
+
+export interface Schedule {
+  id: string;
+  target_id: string;
+  target_name: string;
+  type: ScanType;
+  frequency: ScheduleFrequency;
+  options: Record<string, unknown>;
+  enabled: boolean;
+  next_run_at: string;
+  last_run_at: string | null;
+  last_scan_id: string | null;
+  last_error: string | null;
+  created_at: string;
+}

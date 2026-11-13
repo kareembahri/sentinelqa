@@ -20,6 +20,7 @@ from app.models import (
     Role,
     ScanStatus,
     ScanType,
+    ScheduleFrequency,
     Severity,
     TestKind,
     TestOutcome,
@@ -410,4 +411,73 @@ class AiInsightOut(BaseModel):
     kind: InsightKind
     content: str
     model: str
+    created_at: datetime
+
+
+# ---------------------------------------------------------------- security grades
+
+
+class TargetScore(BaseModel):
+    """The A-F grade of one website, from its latest completed security scan."""
+
+    target_id: uuid.UUID
+    target_name: str
+    grade: str | None  # None until the website has had a security scan
+    score: int | None
+    scan_id: uuid.UUID | None
+    scanned_at: datetime | None
+    open_by_severity: dict[str, int]
+
+
+# ---------------------------------------------------------------- live activity
+
+
+class ActivityEvent(BaseModel):
+    """One line of the Overview's live activity feed. Never contains evidence or emails."""
+
+    kind: Literal[
+        "scan_queued", "scan_running", "scan_completed", "scan_failed", "scan_cancelled",
+        "finding_confirmed", "finding_false_positive",
+    ]
+    at: datetime
+    text: str
+    link: str
+    severity: Severity | None = None
+
+
+# ---------------------------------------------------------------- scheduled scans
+
+
+class ScheduleCreate(StrictModel):
+    target_id: uuid.UUID
+    type: ScanType
+    frequency: ScheduleFrequency
+    options: dict[str, Any] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _validate_options(self) -> "ScheduleCreate":
+        # Same rules as a scan started by hand (ScanCreate checks the options for this type).
+        checked = ScanCreate(target_id=self.target_id, type=self.type, options=self.options)
+        self.options = checked.options
+        return self
+
+
+class ScheduleUpdate(StrictModel):
+    enabled: bool
+
+
+class ScheduleOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    target_id: uuid.UUID
+    target_name: str = ""
+    type: ScanType
+    frequency: ScheduleFrequency
+    options: dict[str, Any]
+    enabled: bool
+    next_run_at: datetime
+    last_run_at: datetime | None
+    last_scan_id: uuid.UUID | None
+    last_error: str | None
     created_at: datetime

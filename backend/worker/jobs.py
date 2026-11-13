@@ -18,6 +18,7 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.audit import record
 from app.config import Settings
 from app.models import (
     Confidence,
@@ -28,9 +29,12 @@ from app.models import (
     Link,
     LinkResult,
     Page,
+    Role,
     Scan,
     ScanStatus,
     ScanType,
+    Schedule,
+    ScheduleFrequency,
     Severity,
     Target,
     TestCase,
@@ -38,8 +42,9 @@ from app.models import (
     TestOrigin,
     TestOutcome,
     TestResult,
+    User,
 )
-from app.schemas import CrawlOptions, QaOptions, SecurityOptions
+from app.schemas import CrawlOptions, QaOptions, ScanCreate, SecurityOptions
 from app.security.target_guard import TargetValidationError, validate_target
 from worker.qa.junit import ParsedCase
 from worker.qa.runner import STATE_CHANGING_PROFILES, QaRunRequest, QaRunResult, run_suites
@@ -93,6 +98,82 @@ def claim_next_job(db: Session, worker_id: str) -> Job | None:
     job.attempts += 1
     db.commit()
     return job
+
+
+SCHEDULE_INTERVALS = {ScheduleFrequency.DAILY: timedelta(days=1), ScheduleFrequency.WEEKLY: timedelta(weeks=1)}
+
+
+def _schedule_problem(db: Session, schedule: Schedule, target: Target | None, settings: Settings) -> str | None:
+    """Why this scheduled scan must not start now, or None if it may."""
+    if target is None:
+        return "The target no longer exists."
+    # The scan runs in the creator's name, so they must still be allowed to start scans.
+    creator = db.get(User, schedule.created_by)
+    if creator is None or not creator.is_active or creator.role == Role.VIEWER:
+        return "The person who created this schedule can no longer start scans (switched off or now a viewer)."
+    try:
+        ScanCreate(target_id=target.id, type=schedule.type, options=schedule.options or {})
+    except ValueError as exc:
+        return f"The saved options are no longer valid: {exc}"[:500]
+    if schedule.type == ScanType.QA and (schedule.options or {}).get("profile") in STATE_CHANGING_PROFILES and not target.is_lab:
+        return "This QA profile is only allowed on lab targets."
+    if schedule.type == ScanType.SECURITY and (schedule.options or {}).get("active"):
+        if not target.is_lab:
+            return "Active security testing is only allowed on lab targets."
+        if not settings.zap_url:
+            return "Active scanning needs OWASP ZAP, which is not configured."
+    try:
+        validate_target(target.base_url, settings, is_lab=target.is_lab)
+    except TargetValidationError as exc:
+        return f"Target failed the authorization check: {exc}"[:500]
+    if schedule.last_scan_id is not None:
+        previous = db.scalar(select(Scan.status).where(Scan.id == schedule.last_scan_id))
+        if previous in (ScanStatus.QUEUED, ScanStatus.RUNNING):
+            return "The previous scheduled scan was still running, so this one was skipped."
+    return None
+
+
+def enqueue_due_schedules(db: Session, settings: Settings, now: datetime | None = None) -> int:
+    """Start the scans whose time has come. Returns how many were queued.
+
+    Each schedule moves to its next time first, so a problem never makes it retry in a loop.
+    Every check of a hand-started scan is repeated here, because the target, the allowlist
+    or DNS may have changed since the schedule was created.
+    """
+    now = now or _now()
+    due = db.scalars(
+        select(Schedule)
+        .where(Schedule.enabled.is_(True), Schedule.next_run_at <= now)
+        .order_by(Schedule.next_run_at)
+        .limit(20)
+        .with_for_update(skip_locked=True)
+    ).all()
+    queued = 0
+    for schedule in due:
+        schedule.next_run_at = now + SCHEDULE_INTERVALS[schedule.frequency]
+        schedule.last_run_at = now
+        target = db.get(Target, schedule.target_id)
+        problem = _schedule_problem(db, schedule, target, settings)
+        if problem is not None:
+            schedule.last_error = problem
+            record(db, "schedule.skipped", object_type="schedule", object_id=str(schedule.id), details={"reason": problem})
+            continue
+        scan = Scan(
+            target_id=schedule.target_id, started_by=schedule.created_by, type=schedule.type,
+            status=ScanStatus.QUEUED, config={**(schedule.options or {})},
+        )
+        db.add(scan)
+        db.flush()
+        db.add(Job(scan_id=scan.id))
+        schedule.last_scan_id = scan.id
+        schedule.last_error = None
+        record(
+            db, "scan.created", user_id=schedule.created_by, object_type="scan", object_id=str(scan.id),
+            details={"target_id": str(schedule.target_id), "type": schedule.type.value, "schedule_id": str(schedule.id)},
+        )
+        queued += 1
+    db.commit()
+    return queued
 
 
 def recover_stale_jobs(db: Session, stale_after: timedelta = STALE_AFTER) -> int:

@@ -1,4 +1,4 @@
-import { formatDuration, percent } from "./format";
+import { formatDuration, percent, timeAgo } from "./format";
 
 describe("formatDuration", () => {
   it("formats seconds, minutes and hours", () => {
@@ -17,5 +17,17 @@ describe("percent", () => {
   it("never invents a value", () => {
     expect(percent(0.9783)).toBe("98%");
     expect(percent(null)).toBe("—");
+  });
+});
+
+describe("timeAgo", () => {
+  const now = new Date("2026-11-13T12:00:00Z");
+  it("says how long ago, or how long until", () => {
+    expect(timeAgo("2026-11-13T11:59:50Z", now)).toBe("just now");
+    expect(timeAgo("2026-11-13T11:55:00Z", now)).toBe("5 min ago");
+    expect(timeAgo("2026-11-13T09:00:00Z", now)).toBe("3 h ago");
+    expect(timeAgo("2026-11-11T12:00:00Z", now)).toBe("2 days ago");
+    expect(timeAgo("2026-11-20T12:00:00Z", now)).toBe("in 7 days");
+    expect(timeAgo(null, now)).toBe("—");
   });
 });

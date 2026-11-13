@@ -123,3 +123,46 @@ def test_counts_only_the_latest_completed_scan_per_target(
 
     assert len(data["recent_scans"]) == 5
     assert data["recent_scans"][0]["type"] == "crawl"  # newest first
+
+
+def test_security_grade_per_target(client: TestClient, db_session: Session, login_as: Callable[[Role], User]) -> None:
+    user = login_as(Role.VIEWER)
+    juice = make_target(db_session, user)
+    make_target(db_session, user, "Fresh")  # never scanned
+    old = make_scan(db_session, juice, user, ScanType.SECURITY, ScanStatus.COMPLETED, 60)
+    add_finding(db_session, old, Severity.CRITICAL, FindingStatus.CONFIRMED)  # replaced by the newer scan
+    latest = make_scan(db_session, juice, user, ScanType.SECURITY, ScanStatus.COMPLETED, 10)
+    add_finding(db_session, latest, Severity.HIGH, FindingStatus.CONFIRMED)  # -20
+    add_finding(db_session, latest, Severity.MEDIUM, FindingStatus.SUSPECTED)  # -3
+    add_finding(db_session, latest, Severity.LOW, FindingStatus.FALSE_POSITIVE)  # 0
+    db_session.commit()
+
+    data = {item["target_name"]: item for item in client.get("/api/stats/scores").json()}
+    assert data["Juice"]["score"] == 77 and data["Juice"]["grade"] == "C"
+    assert data["Juice"]["scan_id"] == str(latest.id)
+    assert data["Juice"]["open_by_severity"] == {"critical": 0, "high": 1, "medium": 1, "low": 0, "info": 0}
+    assert data["Fresh"]["grade"] is None and data["Fresh"]["score"] is None  # no fake grade without a scan
+
+
+def test_live_activity_shows_scans_and_verdicts_without_evidence(
+    client: TestClient, db_session: Session, login_as: Callable[[Role], User]
+) -> None:
+    user = login_as(Role.VIEWER)
+    juice = make_target(db_session, user)
+    done = make_scan(db_session, juice, user, ScanType.SECURITY, ScanStatus.COMPLETED, 30)
+    make_scan(db_session, juice, user, ScanType.QA, ScanStatus.RUNNING, 1)
+    db_session.add(Finding(
+        scan_id=done.id, source="zap", title="SQL Injection", category="dast", severity=Severity.HIGH,
+        confidence=Confidence.MEDIUM, status=FindingStatus.CONFIRMED, evidence={"secret": "proof"},
+        verified_at=NOW,
+    ))
+    db_session.commit()
+
+    events = client.get("/api/stats/activity").json()
+    kinds = [event["kind"] for event in events]
+    assert set(kinds) == {"scan_running", "scan_completed", "finding_confirmed"}
+    confirmed = next(event for event in events if event["kind"] == "finding_confirmed")
+    assert confirmed["text"] == "SQL Injection confirmed" and confirmed["severity"] == "high"
+    assert confirmed["link"].startswith("/findings/")
+    assert "proof" not in str(events) and "@" not in str(events)  # no evidence, no email addresses
+    assert [event["at"] for event in events] == sorted((event["at"] for event in events), reverse=True)
