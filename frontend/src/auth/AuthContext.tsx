@@ -1,13 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { ApiError, apiRequest, UNAUTHORIZED_EVENT } from "../api/client";
-import type { User } from "../api/types";
+import type { TwoFactorChallenge, User } from "../api/types";
 
 interface AuthValue {
   user: User | null;
   loading: boolean;
   sessionExpired: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  /** Logs in, or returns a challenge when the account needs the code from an authenticator app. */
+  login: (email: string, password: string) => Promise<string | null>;
+  loginWithCode: (challenge: string, code: string) => Promise<void>;
   logout: () => Promise<void>;
   setUser: (user: User) => void;
 }
@@ -37,7 +39,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
-    const loggedIn = await apiRequest<User>("/auth/login", { method: "POST", body: { email, password } });
+    const answer = await apiRequest<User | TwoFactorChallenge>("/auth/login", { method: "POST", body: { email, password } });
+    if ("two_factor_required" in answer) return answer.challenge;
+    setSessionExpired(false);
+    setUser(answer);
+    return null;
+  }, []);
+
+  const loginWithCode = useCallback(async (challenge: string, code: string) => {
+    const loggedIn = await apiRequest<User>("/auth/login/2fa", { method: "POST", body: { challenge, code } });
     setSessionExpired(false);
     setUser(loggedIn);
   }, []);
@@ -52,8 +62,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, sessionExpired, login, logout, setUser }),
-    [user, loading, sessionExpired, login, logout],
+    () => ({ user, loading, sessionExpired, login, loginWithCode, logout, setUser }),
+    [user, loading, sessionExpired, login, loginWithCode, logout],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

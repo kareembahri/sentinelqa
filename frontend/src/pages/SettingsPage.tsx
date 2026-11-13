@@ -4,6 +4,7 @@ import { ApiError, apiRequest } from "../api/client";
 import { isAdmin, ROLES, type Role, type User } from "../api/types";
 import { useApi } from "../api/useApi";
 import { useAuth } from "../auth/AuthContext";
+import { TwoFactorCard } from "../components/TwoFactorCard";
 import { buttonClass, Card, ErrorBox, inputClass, labelClass, PageHeader, secondaryButtonClass, selectClass, Spinner } from "../components/ui";
 import { formatDateTime } from "../lib/format";
 
@@ -133,6 +134,12 @@ function UsersCard({ me }: { me: User }) {
                       {isLocked(person) && (
                         <button type="button" disabled={busyId === person.id} onClick={() => update(person, { unlock: true })} className={secondaryButtonClass}>Unlock</button>
                       )}
+                      {person.totp_enabled && (
+                        <button type="button" disabled={busyId === person.id} onClick={() => update(person, { reset_two_factor: true })}
+                          title="For a lost phone: they log in with the password and can set it up again" className={secondaryButtonClass}>
+                          Reset 2FA
+                        </button>
+                      )}
                       {!self && (
                         <button type="button" disabled={busyId === person.id} onClick={() => update(person, { is_active: !person.is_active })} className={secondaryButtonClass}>
                           {person.is_active ? "Deactivate" : "Approve"}
@@ -208,6 +215,7 @@ export function SettingsPage() {
           <NameForm user={user} />
           <p className="mt-2 text-xs text-slate-500">Sessions end after 60 minutes (the default) or when you log out. Changing your password is not available in the dashboard yet.</p>
         </Card>
+        <TwoFactorCard user={user} />
         {isAdmin(user) && <UsersCard me={user} />}
       </div>
     </>

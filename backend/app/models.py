@@ -24,6 +24,7 @@ from sqlalchemy import (
     String,
     Text,
     Uuid,
+    false,
 )
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.dialects.postgresql import JSONB
@@ -181,6 +182,13 @@ class User(Base):
     # Copied into every session token. Increasing it (logout, role change,
     # deactivation) instantly invalidates all of the user's existing sessions.
     token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Two-factor login (app/security/totp.py). The secret is set when setup starts and only
+    # counts once totp_enabled is true. The last used time step stops a code being reused.
+    totp_secret: Mapped[str | None] = mapped_column(String(64))
+    totp_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    totp_last_step: Mapped[int | None] = mapped_column(BigInteger)
+    # SHA-256 hashes of the unused recovery codes.
+    recovery_codes: Mapped[list[str] | None] = mapped_column(JSONType)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 

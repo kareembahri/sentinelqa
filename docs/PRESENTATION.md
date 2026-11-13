@@ -77,15 +77,16 @@ can actually review; making the scope check hold up against redirects; making th
 reliable enough to run in CI against a live Juice Shop.
 
 **What would you add next?**
-Logging in to target sites for authenticated scans, scheduled scans, two-factor login for
-SentinelQA itself, and comparing two scans to show what changed.
+Logging in to target sites for authenticated scans, a "retest" button that proves a fix
+worked, and notifications by email or Slack when a scheduled scan finds something new.
+(Scheduled scans, scan comparison and two-factor login are already built.)
 
 ## Numbers worth remembering
 
 | | |
 |---|---|
-| Backend tests | 531 |
-| Dashboard tests | 78 |
+| Backend tests | 554 |
+| Dashboard tests | 83 |
 | Browser QA tests run against Juice Shop | 46 (45 pass, 1 real problem found) |
 | Security findings on Juice Shop | 33 (10 from SentinelQA's own checks, 23 grouped from 751 ZAP alerts) |
 | Confirmed by hand | SQL injection in product search (high) |

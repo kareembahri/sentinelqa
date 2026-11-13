@@ -9,7 +9,7 @@ import { buttonClass, inputClass, labelClass } from "../components/ui";
 import { safeInternalPath } from "../lib/safePath";
 
 export function LoginPage() {
-  const { user, login, sessionExpired } = useAuth();
+  const { user, login, loginWithCode, sessionExpired } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = safeInternalPath((location.state as { from?: unknown } | null)?.from);
@@ -17,16 +17,68 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Set after a correct password when the account uses two-factor login.
+  const [challenge, setChallenge] = useState<string | null>(null);
+  const [code, setCode] = useState("");
 
   if (user) return <Navigate to={from} replace />;
+
+  const onSubmitCode = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!challenge) return;
+    setError(null);
+    setBusy(true);
+    try {
+      await loginWithCode(challenge, code.trim());
+      navigate(from, { replace: true });
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.status === 429) {
+        setError("Too many attempts. Wait a minute, then try again.");
+      } else {
+        setError(caught instanceof Error ? caught.message : "The code was not accepted.");
+      }
+    } finally {
+      setCode("");
+      setBusy(false);
+    }
+  };
+
+  if (challenge) {
+    return (
+      <AuthLayout>
+        <div className="rounded-2xl border border-white/[0.08] bg-surface p-7 shadow-2xl shadow-black/40">
+          <h1 className="text-xl font-semibold text-slate-900">Enter your code</h1>
+          <p className="mb-6 mt-1 text-sm leading-relaxed text-slate-500">
+            Open your authenticator app and type the 6-digit code for SentinelQA. Lost your phone? Use one of your recovery codes.
+          </p>
+          <form onSubmit={onSubmitCode} className="space-y-4" noValidate>
+            <div>
+              <label htmlFor="code" className={labelClass}>Code</label>
+              <input id="code" inputMode="text" autoComplete="one-time-code" autoFocus maxLength={20} value={code}
+                onChange={(e) => setCode(e.target.value)} placeholder="123456"
+                className={`${inputClass} text-center font-mono text-lg tracking-[0.3em]`} />
+            </div>
+            {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+            <button type="submit" disabled={busy || code.trim().length < 6} className={`${buttonClass} w-full py-2.5`}>
+              {busy ? "Checking…" : "Verify and log in"}
+            </button>
+            <button type="button" onClick={() => { setChallenge(null); setError(null); }} className="w-full text-center text-sm text-slate-500 hover:underline">
+              Back to email and password
+            </button>
+          </form>
+        </div>
+      </AuthLayout>
+    );
+  }
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
     setBusy(true);
     try {
-      await login(email.trim(), password);
-      navigate(from, { replace: true });
+      const needsCode = await login(email.trim(), password);
+      if (needsCode) setChallenge(needsCode);
+      else navigate(from, { replace: true });
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 429) {
         setError("Too many login attempts. Wait a minute, then try again.");

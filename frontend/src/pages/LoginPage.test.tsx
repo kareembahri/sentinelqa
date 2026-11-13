@@ -111,3 +111,24 @@ it("lets you show and hide the password to check what you typed", async () => {
   await user.click(screen.getByRole("button", { name: "Hide password" }));
   expect(field).toHaveAttribute("type", "password");
 });
+
+it("asks for the authenticator code when the account uses two-factor login", async () => {
+  const { calls } = fakeApi({
+    "GET /auth/me": json({ detail: "Not authenticated" }, 401),
+    "GET /auth/csrf": { csrf_token: "t" },
+    "POST /auth/login": { two_factor_required: true, challenge: "challenge-token" },
+    "POST /auth/login/2fa": USER,
+  });
+  renderLogin();
+  const user = userEvent.setup();
+  await user.type(await screen.findByLabelText("Email"), "kareem@sentinelqa.io");
+  await user.type(screen.getByLabelText("Password"), "Correct-Horse-Battery-9");
+  await user.click(screen.getByRole("button", { name: "Log in" }));
+
+  expect(await screen.findByRole("heading", { name: "Enter your code" })).toBeInTheDocument();
+  await user.type(screen.getByLabelText("Code"), "123456");
+  await user.click(screen.getByRole("button", { name: "Verify and log in" }));
+
+  expect(await screen.findByText("Dashboard home")).toBeInTheDocument();
+  expect(calls.find((call) => call.path === "/auth/login/2fa")?.body).toEqual({ challenge: "challenge-token", code: "123456" });
+});

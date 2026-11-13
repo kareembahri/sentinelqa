@@ -47,6 +47,7 @@ handled. It uses **STRIDE**, a common checklist of six kinds of threats:
 | Threat | Control | Status |
 |---|---|---|
 | Password guessing | Argon2id hashes, 5 attempts/minute per address, account lock after 5 failures | Done, tested |
+| Stolen or guessed password | Optional two-factor login with authenticator-app codes; codes cannot be replayed; recovery codes hashed and single-use | Done, tested |
 | Stolen session cookie used after logout | Token version in every session; logout or role change invalidates all copies | Done, tested |
 | Session cookie read by a script on the page | HttpOnly cookie; strict CSP; no third-party scripts in the dashboard | Done |
 | Login over plain HTTP | Local-only by default; `COOKIE_SECURE=true` and HSTS for real deployments | Documented |
@@ -101,8 +102,8 @@ handled. It uses **STRIDE**, a common checklist of six kinds of threats:
 
 ## Accepted risks (for now)
 
-- **No two-factor login and no self-service password reset.** Acceptable for a local,
-  single-team tool; would be required before offering it as an online service.
+- **No self-service password reset.** Acceptable for a local, single-team tool; would be
+  required before offering it as an online service. (Two-factor login is available.)
 - **Plain HTTP in development.** Only `127.0.0.1` can reach it, unless the optional home Wi-Fi
   switch (`docker-compose.home.yml`) is on; that is meant for your own home network only.
 - **One address for every dashboard user.** Requests reach the API through the dashboard's

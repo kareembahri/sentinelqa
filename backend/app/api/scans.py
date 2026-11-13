@@ -33,9 +33,11 @@ from app.models import (
     TestResult,
 )
 from app.schemas import (
+    ComparedFinding,
     FindingSummary,
     LinkOut,
     PageOut,
+    ScanComparison,
     ScanCreate,
     ScanDetail,
     ScanOut,
@@ -343,3 +345,63 @@ def get_test_screenshot(scan_id: uuid.UUID, result_id: uuid.UUID, _: ViewerUser,
     if not path.is_relative_to(root / str(scan_id)) or path.suffix != ".png" or not path.is_file():
         raise not_found
     return FileResponse(path, media_type="image/png")
+
+
+OPEN_STATUSES = (FindingStatus.SUSPECTED, FindingStatus.CONFIRMED)
+
+
+def _fingerprint(finding: Finding) -> tuple[str, str, str, str]:
+    """The same problem in two scans: same tool, title, parameter and address (without the query)."""
+    path = (finding.url or "").split("?", 1)[0].split("#", 1)[0].rstrip("/")
+    return (finding.source, finding.title.strip().lower(), (finding.parameter or "").lower(), path.lower())
+
+
+def _open_findings(db: DbSession, scan_id: uuid.UUID) -> dict[tuple[str, str, str, str], Finding]:
+    rows = db.scalars(
+        select(Finding).where(Finding.scan_id == scan_id, Finding.status.in_(OPEN_STATUSES)).order_by(Finding.title)
+    )
+    found: dict[tuple[str, str, str, str], Finding] = {}
+    for finding in rows:
+        found.setdefault(_fingerprint(finding), finding)
+    return found
+
+
+def _compared(finding: Finding) -> ComparedFinding:
+    return ComparedFinding(
+        id=finding.id, title=finding.title, severity=finding.severity, status=finding.status, url=finding.url
+    )
+
+
+def _by_severity(items: list[ComparedFinding]) -> list[ComparedFinding]:
+    rank = {level: index for index, level in enumerate(Severity)}
+    return sorted(items, key=lambda item: (rank[item.severity], item.title))
+
+
+@router.get("/{scan_id}/compare", response_model=ScanComparison)
+def compare_scan(scan_id: uuid.UUID, _: ViewerUser, db: DbSession) -> ScanComparison:
+    """New, fixed and still-open problems compared with the previous completed security scan."""
+    scan = _get_scan(db, scan_id)
+    if scan.type != ScanType.SECURITY or scan.status != ScanStatus.COMPLETED:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Only completed security scans can be compared"
+        )
+    previous = db.scalars(
+        select(Scan)
+        .where(
+            Scan.target_id == scan.target_id, Scan.type == ScanType.SECURITY, Scan.status == ScanStatus.COMPLETED,
+            Scan.id != scan.id, Scan.queued_at < scan.queued_at,
+        )
+        .order_by(Scan.queued_at.desc())
+        .limit(1)
+    ).first()
+
+    now = _open_findings(db, scan.id)
+    before = _open_findings(db, previous.id) if previous is not None else {}
+    return ScanComparison(
+        scan_id=scan.id,
+        previous_scan_id=previous.id if previous else None,
+        previous_finished_at=previous.finished_at if previous else None,
+        new=_by_severity([_compared(f) for key, f in now.items() if key not in before]) if previous else [],
+        fixed=_by_severity([_compared(f) for key, f in before.items() if key not in now]),
+        still_open=_by_severity([_compared(f) for key, f in now.items() if key in before]),
+    )

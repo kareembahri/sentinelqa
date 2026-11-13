@@ -78,8 +78,15 @@ def update_user(
         user.locked_until = None
         user.failed_logins = 0
         changes["unlocked"] = True
+    if payload.reset_two_factor and user.totp_enabled:
+        # For a lost phone. The person logs in with the password and can set it up again.
+        user.totp_enabled = False
+        user.totp_secret = None
+        user.totp_last_step = None
+        user.recovery_codes = None
+        changes["two_factor_reset"] = True
 
-    if "role" in changes or "is_active" in changes:
+    if "role" in changes or "is_active" in changes or "two_factor_reset" in changes:
         user.token_version += 1  # existing sessions must log in again with the new permissions
 
     if changes:

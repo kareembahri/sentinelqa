@@ -68,9 +68,39 @@ def decode_session_token(token: str, settings: Settings) -> SessionClaims:
             issuer=ISSUER,
             options={"require": ["exp", "iat", "sub", "ver", "iss"]},
         )
+        if "purpose" in data:  # a login challenge is not a session
+            raise TokenError("Not a session token")
         return SessionClaims(user_id=uuid.UUID(data["sub"]), version=int(data["ver"]))
     except (jwt.PyJWTError, ValueError, KeyError, TypeError) as exc:
         raise TokenError("Invalid session token") from exc
+
+
+# A short-lived ticket between the two login steps: the password was right, now the
+# one-time code is needed. It is not a session and opens nothing else.
+CHALLENGE_PURPOSE = "2fa"
+CHALLENGE_MINUTES = 5
+
+
+def create_challenge_token(user_id: uuid.UUID, version: int, settings: Settings, now: datetime | None = None) -> str:
+    issued_at = now or datetime.now(UTC)
+    payload = {
+        "sub": str(user_id), "ver": version, "iss": ISSUER, "purpose": CHALLENGE_PURPOSE,
+        "iat": issued_at, "exp": issued_at + timedelta(minutes=CHALLENGE_MINUTES),
+    }
+    return jwt.encode(payload, _key(settings), algorithm=ALGORITHM)
+
+
+def decode_challenge_token(token: str, settings: Settings) -> SessionClaims:
+    try:
+        data = jwt.decode(
+            token, _key(settings), algorithms=[ALGORITHM], issuer=ISSUER,
+            options={"require": ["exp", "iat", "sub", "ver", "iss", "purpose"]},
+        )
+        if data["purpose"] != CHALLENGE_PURPOSE:
+            raise TokenError("Not a login challenge")
+        return SessionClaims(user_id=uuid.UUID(data["sub"]), version=int(data["ver"]))
+    except (jwt.PyJWTError, ValueError, KeyError, TypeError) as exc:
+        raise TokenError("Invalid login challenge") from exc
 
 
 def _csrf_signature(nonce: str, settings: Settings) -> str:

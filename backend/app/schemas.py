@@ -60,6 +60,36 @@ class MessageOut(BaseModel):
     detail: str
 
 
+class TwoFactorChallenge(BaseModel):
+    """Answer to a correct password when the account uses two-factor login."""
+
+    two_factor_required: Literal[True] = True
+    challenge: str
+
+
+class TwoFactorLogin(StrictModel):
+    challenge: str = Field(min_length=10, max_length=2048)
+    code: str = Field(min_length=6, max_length=20, description="6-digit code from the app, or a recovery code")
+
+
+class TotpSetupOut(BaseModel):
+    secret: str
+    otpauth_uri: str
+
+
+class TotpCode(StrictModel):
+    code: str = Field(min_length=6, max_length=20)
+
+
+class TotpDisable(StrictModel):
+    password: str = Field(min_length=1, max_length=PASSWORD_MAX_LENGTH)
+    code: str = Field(min_length=6, max_length=20)
+
+
+class RecoveryCodesOut(BaseModel):
+    recovery_codes: list[str]
+
+
 # ---------------------------------------------------------------- users
 
 
@@ -79,6 +109,7 @@ class UserUpdate(StrictModel):
     role: Role | None = None
     is_active: bool | None = None
     unlock: bool = False
+    reset_two_factor: bool = False  # for a lost phone: the person can log in with the password again
 
 
 class UserOut(BaseModel):
@@ -90,6 +121,7 @@ class UserOut(BaseModel):
     role: Role
     is_active: bool
     locked_until: datetime | None
+    totp_enabled: bool = False
     created_at: datetime
 
 
@@ -481,3 +513,26 @@ class ScheduleOut(BaseModel):
     last_scan_id: uuid.UUID | None
     last_error: str | None
     created_at: datetime
+
+
+
+# ---------------------------------------------------------------- comparing two scans
+
+
+class ComparedFinding(BaseModel):
+    id: uuid.UUID
+    title: str
+    severity: Severity
+    status: FindingStatus
+    url: str | None
+
+
+class ScanComparison(BaseModel):
+    """What changed since the previous completed security scan of the same website."""
+
+    scan_id: uuid.UUID
+    previous_scan_id: uuid.UUID | None  # None when this is the first security scan
+    previous_finished_at: datetime | None
+    new: list[ComparedFinding]  # open now, not seen before
+    fixed: list[ComparedFinding]  # open before, gone now (taken from the previous scan)
+    still_open: list[ComparedFinding]  # open in both

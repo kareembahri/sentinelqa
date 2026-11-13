@@ -203,6 +203,19 @@ docker compose up -d --build frontend
   scheduled scan is still running, or the person who created it is no longer allowed to start scans.
   Schedules only run while SentinelQA (the worker) is running.
 - **Search:** press **Ctrl + K** (Cmd + K on a Mac) anywhere in the dashboard.
+- **Compare scans:** a completed security scan shows what is new, fixed and still open compared with the
+  previous completed security scan of the same website (matched by tool, title, parameter and address).
+
+## Two-factor login
+
+**Settings → Two-factor login → Set up**: scan the QR code with an authenticator app (Google
+Authenticator, Microsoft Authenticator, Authy…), type the 6-digit code, and **save the 10 recovery
+codes** somewhere safe. From then on, logging in asks for the code after the password.
+
+- Lost phone: log in with one of the recovery codes (each works once), or ask an admin to use
+  **Reset 2FA** in Settings → Users. You can then set it up again on the new phone.
+- "That code is not right": the phone's clock is probably off. Turn on automatic time on the phone.
+- The same code cannot be used twice; wait for the next one (every 30 seconds).
 
 ## Opening the dashboard on your phone (home Wi-Fi only)
 

@@ -32,6 +32,7 @@ Only the latest version on the `main` branch receives fixes.
 | Area | Protection | Where it is tested |
 |---|---|---|
 | Logins | Argon2id password hashes; 5 failed logins lock an account for 15 minutes; 5 login attempts per minute per address (see Known limitations) | `tests/api/test_auth.py` |
+| Two-factor login | Optional one-time codes from an authenticator app (TOTP, RFC 6238, tested against the official values); a used code cannot be reused; wrong codes count towards the account lock; 10 single-use recovery codes stored only as hashes; turning it off needs the password and a code; an admin can reset it for a lost phone | `tests/api/test_two_factor.py`, `tests/unit/test_totp.py` |
 | Sessions | Signed token in an HttpOnly, SameSite=Strict cookie; logout and role changes invalidate every copy of the cookie | `tests/api/test_auth.py`, `tests/api/test_users_and_rbac.py` |
 | CSRF | Every change (POST/PATCH/PUT/DELETE) needs a signed token in a header that other sites cannot read | `tests/security/test_route_protection.py` |
 | Permissions | Three roles (viewer, tester, admin); **every** endpoint is listed with its required role and tested automatically | `tests/security/test_route_protection.py` |
@@ -52,7 +53,7 @@ The full list of threats and how each is handled is in [docs/THREAT_MODEL.md](do
 
 ## Dependency findings we accept (for now)
 
-Checked with `pip-audit` and `npm audit` on 12 Nov 2026. All backend findings were fixed by
+Checked with `pip-audit` and `npm audit` on 12 Nov 2026, and again on 13 Nov 2026 after adding the QR-code library (`qrcode`), which added no new findings. All backend findings were fixed by
 upgrading (FastAPI 0.162.4, Starlette 1.10.0, PyJWT 2.15.1, pytest 9.2.0). These remain:
 
 | Package | Advisory | Why it is accepted | Plan |
@@ -63,7 +64,8 @@ upgrading (FastAPI 0.162.4, Starlette 1.10.0, PyJWT 2.15.1, pytest 9.2.0). These
 
 ## Known limitations
 
-- There is no password reset or two-factor login yet. People choose a password when they ask for an account; an admin must approve it.
+- There is no self-service password reset yet. People choose a password when they ask for an account; an admin must approve it.
+- Two-factor secrets are stored in the database as they are (the database is only reachable inside Docker). Encrypting them would need an extra cryptography library.
 - The development setup serves plain HTTP on `127.0.0.1`. That is fine on one computer,
   not on a network.
 - Automated scanning cannot prove a website is secure; reports say so explicitly.

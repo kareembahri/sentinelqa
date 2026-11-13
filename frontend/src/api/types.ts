@@ -13,7 +13,14 @@ export interface User {
   role: Role;
   is_active: boolean;
   locked_until: string | null;
+  totp_enabled?: boolean;
   created_at: string;
+}
+
+/** The answer to a correct password when the account uses two-factor login. */
+export interface TwoFactorChallenge {
+  two_factor_required: true;
+  challenge: string;
 }
 
 export interface Target {
@@ -194,4 +201,22 @@ export interface Schedule {
   last_scan_id: string | null;
   last_error: string | null;
   created_at: string;
+}
+
+export interface ComparedFinding {
+  id: string;
+  title: string;
+  severity: Severity;
+  status: FindingStatus;
+  url: string | null;
+}
+
+/** New, fixed and still-open problems compared with the previous security scan. */
+export interface ScanComparison {
+  scan_id: string;
+  previous_scan_id: string | null;
+  previous_finished_at: string | null;
+  new: ComparedFinding[];
+  fixed: ComparedFinding[];
+  still_open: ComparedFinding[];
 }

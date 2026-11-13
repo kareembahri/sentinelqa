@@ -389,10 +389,10 @@ without being listed. All paths start with `/api`.
 
 | Area | Endpoints |
 |---|---|
-| Auth | `GET /auth/csrf`, `POST /auth/register` (ask for an account; an admin approves it), `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `PATCH /auth/me` (your display name) |
+| Auth | `GET /auth/csrf`, `POST /auth/register` (ask for an account; an admin approves it), `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `PATCH /auth/me` (your display name), `POST /auth/login/2fa` (second login step), `POST /auth/2fa/setup`, `/2fa/enable`, `/2fa/disable` |
 | Users (admin) | `GET /users`, `POST /users`, `PATCH /users/{id}` |
 | Targets | `GET /targets`, `POST /targets`, `GET /targets/{id}`, `PATCH /targets/{id}`, `DELETE /targets/{id}` (admin) |
-| Scans | `GET /scans`, `POST /scans`, `GET /scans/{id}`, `POST /scans/{id}/cancel`, `GET /scans/{id}/pages`, `GET /scans/{id}/links`, `GET /scans/{id}/tests`, `GET /scans/{id}/tests/{result_id}/screenshot` |
+| Scans | `GET /scans`, `POST /scans`, `GET /scans/{id}`, `POST /scans/{id}/cancel`, `GET /scans/{id}/pages`, `GET /scans/{id}/links`, `GET /scans/{id}/tests`, `GET /scans/{id}/tests/{result_id}/screenshot`, `GET /scans/{id}/compare` (new, fixed, still open) |
 | Findings | `GET /findings` (filters: scan, severity, status, source, text), `GET /findings/{id}`, `PATCH /findings/{id}` (verdict + note) |
 | Reports (testers and admins) | `GET /reports/scans/{id}?format=html\|pdf\|json`, `GET /reports/targets/{id}?format=...`, `GET /reports/schema` |
 | AI (optional) | `GET /ai/status`, `GET /ai/insights`, `POST /ai/findings/{id}/explanation`, `POST /ai/scans/{id}/summary` |

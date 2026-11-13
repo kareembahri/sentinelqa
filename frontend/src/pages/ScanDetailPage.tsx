@@ -7,6 +7,7 @@ import { useApi } from "../api/useApi";
 import { useAuth } from "../auth/AuthContext";
 import { AiPanel } from "../components/AiPanel";
 import { ReportButtons } from "../components/ReportButtons";
+import { ScanComparisonCard } from "../components/ScanComparisonCard";
 import { Card, ErrorBox, FINDING_STATUS_LABELS, PageHeader, ProgressBar, secondaryButtonClass, SeverityBadge, Spinner, StatusBadge } from "../components/ui";
 import { formatDateTime, formatDuration, SCAN_TYPE_LABELS } from "../lib/format";
 
@@ -96,6 +97,8 @@ export function ScanDetailPage() {
           </dl>
           {data.error_message && <div className="mt-4"><ErrorBox message={data.error_message} /></div>}
         </Card>
+
+        {data.type === "security" && data.status === "completed" && <ScanComparisonCard scanId={data.id} />}
 
         {data.status === "completed" && (
           <Card title="Report">
