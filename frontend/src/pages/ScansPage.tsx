@@ -66,9 +66,9 @@ export function NewScanForm({ targets, onClose }: { targets: Target[]; onClose: 
         <div>
           <label htmlFor="scan-type" className={labelClass}>What to run</label>
           <select id="scan-type" value={type} onChange={(e) => setType(e.target.value as NewScanType)} className={inputClass}>
-            <option value="crawl">{SCAN_TYPE_LABELS.crawl}: pages, links, accessibility</option>
-            <option value="qa">{SCAN_TYPE_LABELS.qa}: Playwright tests</option>
-            <option value="security">{SCAN_TYPE_LABELS.security}: headers, cookies, ZAP</option>
+            <option value="crawl">{SCAN_TYPE_LABELS.crawl}: pages, forms, links, technologies</option>
+            <option value="qa">{SCAN_TYPE_LABELS.qa}: real Chrome on 3 screen sizes</option>
+            <option value="security">{SCAN_TYPE_LABELS.security}: passive checks + OWASP ZAP</option>
           </select>
         </div>
 
@@ -163,7 +163,7 @@ export function ScansPage() {
         <ul className="space-y-3 md:hidden" aria-label="Scans">
           {scans.data.map((scan) => (
             <li key={scan.id}>
-              <Link to={`/scans/${scan.id}`} className="block rounded-xl border border-slate-200 bg-surface p-4 shadow-sm transition-shadow hover:shadow-md">
+              <Link to={`/scans/${scan.id}`} className="block rounded-card border border-slate-200 bg-panel p-4 transition duration-150 hover:border-slate-400 active:scale-[0.99]">
                 <div className="mb-2 flex items-start justify-between gap-3">
                   <span className="font-medium text-slate-900">
                     {SCAN_TYPE_LABELS[scan.type]}
@@ -180,9 +180,9 @@ export function ScansPage() {
             </li>
           ))}
         </ul>
-        <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-surface shadow-sm md:block">
+        <div className="hidden overflow-x-auto rounded-card border border-slate-200 bg-panel md:block">
           <table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="bg-slate-50/70 text-left text-xs font-medium text-slate-500">
+            <thead className="bg-slate-100/50 text-left text-xs font-medium text-slate-500">
               <tr>
                 <th scope="col" className="px-4 py-3">Scan</th>
                 <th scope="col" className="px-4 py-3">Target</th>

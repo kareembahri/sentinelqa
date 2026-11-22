@@ -87,7 +87,7 @@ worked, and notifications by email or Slack when a scheduled scan finds somethin
 |---|---|
 | Backend tests | 554 |
 | Dashboard tests | 83 |
-| Browser QA tests run against Juice Shop | 46 (45 pass, 1 real problem found) |
+| Functional Assurance run against Juice Shop | 46 (45 pass, 1 real problem found) |
 | Security findings on Juice Shop | 33 (10 from SentinelQA's own checks, 23 grouped from 751 ZAP alerts) |
 | Confirmed by hand | SQL injection in product search (high) |
 | Code checkers in CI | ruff, mypy, bandit, pip-audit, npm audit, gitleaks |

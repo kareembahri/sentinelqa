@@ -17,23 +17,22 @@ checks twice and confirms only what reproduces (see worker/jobs.py).
 
 import re
 import secrets
-import shlex
 from collections.abc import Callable
-from dataclasses import dataclass
 from html.parser import HTMLParser
-from typing import Any
 from urllib.parse import urljoin, urlsplit
 
 from worker.scanner.fetcher import Fetcher, FetchError, FetchResponse
 from worker.scanner.html import decode_body
 from worker.scanner.scope import Scope
+from worker.security.deep_checks import AnalyzedPage, DeepChecks, analyze, cookie_lifetime_and_scope
+from worker.security.drafts import SESSION_COOKIE_HINTS, FindingDraft, _curl
+from worker.security.tls import TlsReport
 
 A02 = "A02:2021-Cryptographic Failures"
 A05 = "A05:2021-Security Misconfiguration"
 A08 = "A08:2021-Software and Data Integrity Failures"
 
 REDIRECTS = frozenset({301, 302, 303, 307, 308})
-SESSION_COOKIE_HINTS = re.compile(r"sess|token|auth|sid|jwt|login", re.IGNORECASE)
 VERSION_IN_HEADER = re.compile(r"\d+\.\d+")
 LISTING_PATTERNS = re.compile(r"<title>\s*(index of|listing directory)|directory listing for", re.IGNORECASE)
 STACK_TRACE_PATTERNS = re.compile(
@@ -47,33 +46,9 @@ LINK_IN_LISTING = re.compile(r'href="([^"#?]+)"', re.IGNORECASE)
 MAX_LISTING_ENTRIES_PROBED = 5
 MAX_ROBOTS_PATHS = 20
 CORS_PROBE_ORIGIN = "https://sentinelqa-cors-probe.invalid"
-
-
-@dataclass
-class FindingDraft:
-    check_id: str
-    title: str
-    category: str
-    severity: str  # critical | high | medium | low | info
-    confidence: str  # high | medium | low
-    url: str
-    evidence: dict[str, Any]
-    reproduction_steps: str
-    remediation: str
-    verification_guidance: str
-    cwe: str | None
-    owasp_category: str | None
-    parameter: str | None = None
-
-    @property
-    def key(self) -> tuple[str, str, str | None]:
-        return (self.check_id, self.url, self.parameter)
-
-
-def _curl(url: str, extra: str = "") -> str:
-    # The URL comes from the scanned site, so it is shell-quoted: a page linking to
-    # "/x'; rm -rf ~" must not turn into a dangerous command when someone copies this line.
-    return f"curl -s -D - -o /dev/null {extra}{shlex.quote(url)}".replace("  ", " ")
+MAX_EXTRA_PAGES = 15  # pages besides the start page that forms, leaks and mixed content are checked on
+HSTS_MIN_SECONDS = 15_552_000  # 180 days
+TlsInspector = Callable[[str, int], TlsReport]
 
 
 # ---------------------------------------------------------------- HTML helpers
@@ -110,10 +85,16 @@ class PassiveChecks:
         scope: Scope,
         *,
         before_request: Callable[[], None] = lambda: None,
+        extra_urls: tuple[str, ...] = (),
+        tls_inspector: TlsInspector | None = None,
+        on_step: Callable[[str], None] = lambda text: None,
     ) -> None:
         self.fetcher = fetcher
         self.scope = scope
         self.before_request = before_request
+        self.extra_urls = extra_urls  # e.g. pages found by the latest crawl
+        self.tls_inspector = tls_inspector  # None: skip the TLS handshake checks (tests, plain HTTP)
+        self.on_step = on_step  # reports what is being checked right now
         self.requests = 0
 
     # -- requests -------------------------------------------------------
@@ -136,6 +117,18 @@ class PassiveChecks:
                 return response
             current = following
         return None
+
+    def once(self, method: str, url: str, headers: dict[str, str] | None = None) -> FetchResponse | None:
+        """Exactly one request with any method; redirects are not followed."""
+        self.before_request()
+        self.requests += 1
+        try:
+            if method == "GET":
+                return self.fetcher.fetch(url, read_body=True, headers=headers)
+            send = getattr(self.fetcher, "request", None)
+            return send(method, url, headers=headers) if callable(send) else None
+        except FetchError:
+            return None
 
     # -- individual checks ---------------------------------------------
 
@@ -194,6 +187,47 @@ class PassiveChecks:
                 "Full URLs (which may contain tokens) can leak to other sites through the Referer header.",
                 "Send 'Referrer-Policy: strict-origin-when-cross-origin' or stricter.",
             )
+        if page.is_html and "permissions-policy" not in h:
+            missing(
+                "missing_permissions_policy", "Permissions-Policy", "No Permissions-Policy header", "low", "CWE-693",
+                "Any script on the page (including injected or third-party ones) may ask for the camera, microphone, location and more.",
+                "Send a Permissions-Policy that turns off what the site does not use, e.g. 'camera=(), microphone=(), geolocation=()'.",
+            )
+        if page.is_html and "cross-origin-opener-policy" not in h:
+            missing(
+                "missing_coop", "Cross-Origin-Opener-Policy", "No Cross-Origin-Opener-Policy header", "info", "CWE-1021",
+                "Pages opened from other sites keep a handle to this window (tab-nabbing and cross-window leaks).",
+                "Send 'Cross-Origin-Opener-Policy: same-origin' (or 'same-origin-allow-popups' if the site opens payment or login pop-ups).",
+            )
+        if "cross-origin-resource-policy" not in h:
+            missing(
+                "missing_corp", "Cross-Origin-Resource-Policy", "No Cross-Origin-Resource-Policy header", "info", "CWE-693",
+                "Other sites can embed this response, which helps side-channel attacks such as Spectre read it.",
+                "Send 'Cross-Origin-Resource-Policy: same-origin' (or 'same-site') on responses that are not meant to be embedded elsewhere.",
+            )
+        hsts = h.get("strict-transport-security", "")
+        if page.url.startswith("https://") and hsts:
+            max_age = re.search(r"max-age\s*=\s*\"?(\d+)", hsts, re.IGNORECASE)
+            seconds = int(max_age.group(1)) if max_age else 0
+            if seconds < HSTS_MIN_SECONDS or "includesubdomains" not in hsts.lower():
+                short = seconds < HSTS_MIN_SECONDS
+                found.append(
+                    FindingDraft(
+                        check_id="weak_hsts",
+                        title="HSTS max-age is too short" if short else "HSTS does not include subdomains",
+                        category="security_headers",
+                        severity="low" if short else "info",
+                        confidence="high",
+                        url=page.url,
+                        evidence={**evidence_base, "header": "Strict-Transport-Security", "value": hsts[:200], "max_age_seconds": seconds},
+                        reproduction_steps=f"1. Run: {_curl(page.url)}\n2. Read the Strict-Transport-Security header.",
+                        remediation="Send 'Strict-Transport-Security: max-age=31536000; includeSubDomains' once every subdomain supports HTTPS.",
+                        verification_guidance="A short max-age lets the protection lapse between visits; without includeSubDomains, "
+                        "an attacker can use an HTTP subdomain to set cookies for the main site.",
+                        cwe="CWE-319",
+                        owasp_category=A02,
+                    )
+                )
         weak = [token for token in ("'unsafe-inline'", "'unsafe-eval'") if token in csp]
         if weak:
             found.append(
@@ -273,6 +307,7 @@ class PassiveChecks:
                         owasp_category=A05,
                     )
                 )
+        found.extend(cookie_lifetime_and_scope(page))
         return found
 
     def transport(self, page: FetchResponse) -> list[FindingDraft]:
@@ -461,20 +496,84 @@ class PassiveChecks:
 
     # -- run everything ------------------------------------------------
 
+    def _extra_pages(self, start: AnalyzedPage | None) -> list[AnalyzedPage]:
+        """More pages of the site: the latest crawl's pages, then links on the start page."""
+        start_url = self.scope.normalize(self.scope.start_url) or self.scope.start_url
+        candidates: list[str] = list(self.extra_urls)
+        if start is not None:
+            candidates += [urljoin(start.url, href) for href in start.parsed.links]
+        urls: list[str] = []
+        for url in candidates:
+            normalized = self.scope.normalize(url)
+            if (normalized and self.scope.in_scope(normalized) and not self.scope.excluded(normalized)
+                    and normalized not in (start_url, start.url if start else None) and normalized not in urls
+                    and not re.search(r"logout|log-out|signout|sign-out|delete|remove", normalized, re.IGNORECASE)):
+                urls.append(normalized)
+        pages: list[AnalyzedPage] = []
+        for url in urls[:MAX_EXTRA_PAGES]:
+            response = self.get(url)
+            analyzed = analyze(response) if response is not None else None
+            if analyzed is not None:
+                pages.append(analyzed)
+        return pages
+
     def run(self) -> list[FindingDraft]:
+        self.on_step("Loading the start page")
         page = self.get(self.scope.start_url)
         if page is None:
             raise FetchError("connection", "The target's start page could not be loaded")
+        deep = DeepChecks(self.get, self.once, self.scope, other_methods=callable(getattr(self.fetcher, "request", None)))
         findings: list[FindingDraft] = []
+        self.on_step("Checking security headers, cookies and HTTPS")
         findings += self.headers(page)
         findings += self.disclosure_headers(page)
         findings += self.cookies(page)
         findings += self.transport(page)
+        self.on_step("Checking third-party files and CORS")
         findings += self.subresource_integrity(page)
         findings += self.cors(page)
+        self.on_step("Reading robots.txt and looking for open folders")
         findings += self.robots_and_listings()
         if not any(finding.check_id == "stack_trace_disclosure" for finding in findings):
+            self.on_step("Checking what error pages reveal")
             findings += self.error_disclosure()
+
+        start = analyze(page)
+        self.on_step("Collecting more pages to inspect")
+        others = self._extra_pages(start)
+        pages = ([start] if start else []) + others
+        scripts = list(dict.fromkeys(
+            absolute
+            for analyzed in pages
+            for src in analyzed.parsed.scripts
+            if (absolute := self.scope.normalize(urljoin(analyzed.url, src))) and self.scope.in_scope(absolute)
+        ))
+        self.on_step(f"Inspecting forms, mixed content and comments on {len(pages)} page(s)")
+        for analyzed in pages:
+            findings += deep.forms(analyzed)
+            findings += deep.login_clickjacking(analyzed, page.url)
+            findings += deep.mixed_content(analyzed)
+            findings += deep.leaks(analyzed, deep._script_bodies(scripts) if analyzed is start else [])
+            if analyzed is not start:  # cookies first set on other pages (each cookie reported once)
+                seen = {finding.parameter for finding in findings if finding.category == "cookies"}
+                findings += [f for f in self.cookies(analyzed.response) if f.parameter not in seen]
+        if start is not None:
+            self.on_step(f"Checking {len(scripts)} script(s) for outdated libraries")
+            findings += deep.outdated_libraries(start, scripts)
+        self.on_step("Looking for exposed files (.env, .git, backups, source maps)")
+        findings += deep.exposed_files(scripts, [p.url for p in pages])
+        self.on_step("Testing links for open redirects")
+        findings += deep.open_redirects(pages)
+        self.on_step("Asking the server which HTTP methods it allows")
+        findings += deep.http_methods(page.url)
+        self.on_step("Looking for security.txt")
+        findings += deep.security_txt()
+        if self.scope.scheme == "https":
+            self.on_step("Checking the HTTPS certificate and TLS versions")
+            findings += deep.https_redirect(self.scope)
+            if self.tls_inspector is not None:
+                self.before_request()
+                findings += deep.tls(self.tls_inspector(self.scope.host, self.scope.port))
         unique: dict[tuple[str, str, str | None], FindingDraft] = {}
         for finding in findings:
             unique.setdefault(finding.key, finding)

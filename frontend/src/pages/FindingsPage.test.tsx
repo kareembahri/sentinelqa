@@ -22,7 +22,7 @@ it("opens on the newest completed security scan", async () => {
   links.forEach((link) => expect(link).toHaveAttribute("href", "/findings/f1"));
   expect(calls.some((c) => c.path === "/findings?limit=500&scan_id=new")).toBe(true);
   expect(screen.getByText("1 finding, most severe first")).toBeInTheDocument();
-  expect(screen.getByText("CWE-89")).toBeInTheDocument();
+  expect(screen.getAllByText("CWE-89")).toHaveLength(2); // card and table row
 });
 
 it("sends the chosen filters to the server", async () => {
@@ -53,7 +53,7 @@ it("ignores a scan id from the address that is not a security scan", async () =>
   });
   renderApp(<FindingsPage />, "/findings?scan=some-qa-scan");
   expect((await screen.findAllByRole("link", { name: /SQL Injection/ })).length).toBeGreaterThan(0);
-  expect(screen.getByLabelText("Security scan")).toHaveValue("new");
+  expect(screen.getByLabelText("Assessment")).toHaveValue("new");
   expect(calls.some((c) => c.path.includes("some-qa-scan"))).toBe(false);
 });
 

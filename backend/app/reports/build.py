@@ -186,10 +186,10 @@ def _highlights(
         if tests.pass_rate is None:
             lines.append("No browser tests produced a result.")
         else:
-            lines.append(f"Browser tests: {tests.passed} of {tests.passed + tests.failed + tests.error} passed "
+            lines.append(f"Functional Assurance: {tests.passed} of {tests.passed + tests.failed + tests.error} browser tests passed "
                          f"({round(tests.pass_rate * 100)}%).")
     if crawl is not None:
-        lines.append(f"Website crawl: {crawl.pages} page(s) checked, {crawl.error_pages} error page(s), "
+        lines.append(f"Surface Reconnaissance: {crawl.pages} page(s) checked, {crawl.error_pages} error page(s), "
                      f"{len(crawl.problem_links)} problem link(s), {crawl.accessibility_issues} accessibility issue(s).")
     return lines
 

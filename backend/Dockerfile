@@ -24,6 +24,11 @@ RUN playwright install --with-deps chromium \
     && mkdir -p /data/artifacts \
     && chown appuser:appuser /data/artifacts
 
+# axe-core for the accessibility test, verified against npm's published checksum.
+# If the download fails the image still builds; that one test then reports "skipped".
+COPY scripts/fetch_axe.py /tmp/fetch_axe.py
+RUN python /tmp/fetch_axe.py || echo "WARNING: axe-core was not installed; the accessibility scan will be skipped"
+
 COPY . .
 
 USER appuser

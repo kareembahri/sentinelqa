@@ -11,7 +11,7 @@ screen-reader behaviour need a browser and a human.
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from typing import Any
 
@@ -31,6 +31,7 @@ META_NAMES = frozenset({"description", "robots", "viewport", "generator", "keywo
 UNLABELLED_INPUT_TYPES = frozenset({"hidden", "submit", "button", "reset", "image"})
 
 MAX_ISSUES_PER_PAGE = 50
+MAX_FORMS_PER_PAGE = 10
 MAX_LINKS_PER_PAGE = 1000
 SNIPPET_LENGTH = 120
 
@@ -59,6 +60,8 @@ class PageAnalysis:
     meta: dict[str, str]
     links: list[ExtractedLink]
     a11y_issues: list[dict[str, Any]]
+    # Where the page accepts input: {"action", "method", "fields": ["name (type)", ...]}
+    forms: list[dict[str, Any]] = field(default_factory=list)
 
 
 def _snippet(tag: str, attrs: list[tuple[str, str | None]]) -> str:
@@ -86,6 +89,8 @@ class _PageParser(HTMLParser):
         self.controls: list[tuple[str | None, str, bool]] = []
         # Open <a>/<button> elements whose visible text we are collecting.
         self.text_contexts: list[dict[str, Any]] = []
+        self.forms: list[dict[str, Any]] = []
+        self.in_form = False
 
     def add_issue(self, issue_type: str, element: str) -> None:
         if len(self.issues) < MAX_ISSUES_PER_PAGE:
@@ -134,6 +139,16 @@ class _PageParser(HTMLParser):
             if values.get("for"):
                 self.label_for_ids.add(values["for"])
 
+        if tag == "form" and len(self.forms) < MAX_FORMS_PER_PAGE:
+            self.forms.append({"action": values.get("action", "").strip()[:300],
+                               "method": (values.get("method", "get").strip().lower() or "get")[:10], "fields": []})
+            self.in_form = True
+        if tag in ("input", "select", "textarea") and self.in_form and self.forms:
+            kind = values.get("type", "text").strip().lower() if tag == "input" else tag
+            label = values.get("name") or values.get("id") or "(unnamed)"
+            if len(self.forms[-1]["fields"]) < 30:
+                self.forms[-1]["fields"].append(f"{label[:60]} ({kind[:20]})")
+
         if tag in ("input", "select", "textarea"):
             input_type = values.get("type", "text").strip().lower()
             if not (tag == "input" and input_type in UNLABELLED_INPUT_TYPES):
@@ -149,6 +164,8 @@ class _PageParser(HTMLParser):
             self.text_contexts.append({"tag": tag, "text": "", "labelled": labelled, "snippet": snippet})
 
     def handle_endtag(self, tag: str) -> None:
+        if tag == "form":
+            self.in_form = False
         if tag == "title":
             self.in_title = False
         elif tag == "label" and self.label_depth:
@@ -188,6 +205,7 @@ class _PageParser(HTMLParser):
             meta=self.meta,
             links=self.links,
             a11y_issues=self.issues,
+            forms=self.forms,
         )
 
 

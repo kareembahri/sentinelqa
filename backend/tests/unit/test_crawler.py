@@ -246,3 +246,60 @@ def test_progress_reaches_100_and_never_goes_backwards() -> None:
     crawl(juice_like_site(), on_progress=seen.append)
     assert seen[-1] == 100
     assert seen == sorted(seen)
+
+
+# ---------------------------------------------------------------- Surface Reconnaissance
+
+
+def test_crawl_delay_from_robots_txt_is_respected() -> None:
+    pauses: list[float] = []
+    site = {
+        f"{BASE}/robots.txt": FakePage(body="User-agent: Googlebot\nUser-agent: *\nCrawl-delay: 2\n", content_type="text/plain"),
+        f"{BASE}/": FakePage(body=html('<a href="/a">A</a>')),
+        f"{BASE}/a": FakePage(body=html("")),
+    }
+    result, _, _ = crawl(site, CrawlLimits(delay_ms=100), sleep=pauses.append)
+    assert pauses and set(pauses) == {2.0}  # the site's 2 s wins over our 0.1 s
+    assert any("robots.txt asks for 2 s" in note for note in result.notes)
+
+
+def test_crawl_delay_is_capped_and_ignored_for_other_robots() -> None:
+    pauses: list[float] = []
+    site = {
+        f"{BASE}/robots.txt": FakePage(body="User-agent: *\nCrawl-delay: 120\n", content_type="text/plain"),
+        f"{BASE}/": FakePage(body=html("")),
+    }
+    crawl(site, CrawlLimits(delay_ms=0), sleep=pauses.append)
+    assert set(pauses) == {10.0}
+    other: list[float] = []
+    site[f"{BASE}/robots.txt"] = FakePage(body="User-agent: Bingbot\nCrawl-delay: 5\n", content_type="text/plain")
+    crawl(site, CrawlLimits(delay_ms=0), sleep=other.append)
+    assert other == []
+
+
+def test_nonsense_crawl_delay_is_ignored_instead_of_stopping_the_crawl() -> None:
+    for value in ("inf", "nan", "1e400", "soon"):
+        pauses: list[float] = []
+        site = {
+            f"{BASE}/robots.txt": FakePage(body=f"User-agent: *\nCrawl-delay: {value}\n", content_type="text/plain"),
+            f"{BASE}/": FakePage(body=html("")),
+        }
+        result, _, _ = crawl(site, CrawlLimits(delay_ms=0), sleep=pauses.append)
+        assert result.pages == 1, value  # the crawl still finished
+        assert pauses == [], value
+
+
+def test_forms_and_technologies_are_recorded_for_the_attack_surface_map() -> None:
+    site = {
+        f"{BASE}/": FakePage(
+            body=html('<form action="/login" method="post"><input name="email" type="email">'
+                      '<input name="password" type="password"><button>Go</button></form>'
+                      '<script src="/js/jquery-3.6.0.min.js"></script>'),
+            headers={"server": "nginx/1.25.3", "x-powered-by": "Express"},
+            cookies=["connect.sid=abc; Path=/"],
+        ),
+    }
+    _, pages, _ = crawl(site, CrawlLimits(delay_ms=0, use_robots=False))
+    meta = pages[0].meta
+    assert meta["forms"] == [{"action": "/login", "method": "post", "fields": ["email (email)", "password (password)"]}]
+    assert meta["technologies"] == ["Express", "jQuery 3.6.0", "nginx 1.25.3"]

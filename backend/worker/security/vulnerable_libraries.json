@@ -1,0 +1,192 @@
+{
+  "_comment": "Known-vulnerable versions of popular JavaScript libraries. A version is vulnerable when introduced <= version < fixed (fixed null = no fixed release). Sources: the CVE entries listed, the GitHub Advisory Database and the projects' own release notes. Review this list when a library publishes a security release.",
+  "libraries": [
+    {
+      "name": "jQuery",
+      "id": "jquery",
+      "url_patterns": [
+        "(?:^|[/@._-])jquery[.-](\\d+\\.\\d+\\.\\d+)(?:[.-]min)?\\.js",
+        "/jquery/(\\d+\\.\\d+\\.\\d+)/"
+      ],
+      "banner_patterns": [
+        "jQuery (?:JavaScript Library )?v(\\d+\\.\\d+\\.\\d+)"
+      ],
+      "ranges": [
+        {
+          "introduced": "0",
+          "fixed": "3.5.0",
+          "severity": "medium",
+          "cves": [
+            "CVE-2020-11022",
+            "CVE-2020-11023"
+          ],
+          "summary": "Passing untrusted HTML to jQuery's DOM methods (.html(), .append() ...) can run attacker scripts (XSS)."
+        },
+        {
+          "introduced": "0",
+          "fixed": "3.4.0",
+          "severity": "medium",
+          "cves": [
+            "CVE-2019-11358"
+          ],
+          "summary": "jQuery.extend(true, ...) allows prototype pollution with untrusted objects."
+        }
+      ]
+    },
+    {
+      "name": "jQuery UI",
+      "id": "jquery-ui",
+      "url_patterns": [
+        "jquery-ui[.-](\\d+\\.\\d+\\.\\d+)",
+        "/jqueryui/(\\d+\\.\\d+\\.\\d+)/"
+      ],
+      "banner_patterns": [
+        "jQuery UI - v(\\d+\\.\\d+\\.\\d+)"
+      ],
+      "ranges": [
+        {
+          "introduced": "0",
+          "fixed": "1.13.0",
+          "severity": "medium",
+          "cves": [
+            "CVE-2021-41182",
+            "CVE-2021-41183",
+            "CVE-2021-41184"
+          ],
+          "summary": "Several widget options accept HTML from untrusted input and execute it (XSS)."
+        }
+      ]
+    },
+    {
+      "name": "AngularJS",
+      "id": "angularjs",
+      "url_patterns": [
+        "angular(?:js)?[.-](1\\.\\d+\\.\\d+)",
+        "/angular\\.js/(1\\.\\d+\\.\\d+)/"
+      ],
+      "banner_patterns": [
+        "AngularJS v(1\\.\\d+\\.\\d+)"
+      ],
+      "ranges": [
+        {
+          "introduced": "1.0.0",
+          "fixed": null,
+          "severity": "medium",
+          "cves": [
+            "CVE-2022-25844",
+            "CVE-2023-26116",
+            "CVE-2024-21490"
+          ],
+          "summary": "AngularJS 1.x reached end of life in January 2022 and receives no security fixes; several denial-of-service and sanitizer bypass issues remain open."
+        }
+      ]
+    },
+    {
+      "name": "Bootstrap",
+      "id": "bootstrap",
+      "url_patterns": [
+        "bootstrap[.-](\\d+\\.\\d+\\.\\d+)",
+        "/bootstrap/(\\d+\\.\\d+\\.\\d+)/",
+        "twitter-bootstrap/(\\d+\\.\\d+\\.\\d+)/"
+      ],
+      "banner_patterns": [
+        "Bootstrap v(\\d+\\.\\d+\\.\\d+)"
+      ],
+      "ranges": [
+        {
+          "introduced": "0",
+          "fixed": "3.4.1",
+          "severity": "medium",
+          "cves": [
+            "CVE-2019-8331",
+            "CVE-2018-14040",
+            "CVE-2018-14042"
+          ],
+          "summary": "Tooltip, popover and collapse options accept HTML that is executed (XSS)."
+        },
+        {
+          "introduced": "4.0.0",
+          "fixed": "4.3.1",
+          "severity": "medium",
+          "cves": [
+            "CVE-2019-8331"
+          ],
+          "summary": "The tooltip and popover data-template option is not sanitized (XSS)."
+        }
+      ]
+    },
+    {
+      "name": "Lodash",
+      "id": "lodash",
+      "url_patterns": [
+        "lodash[.-](\\d+\\.\\d+\\.\\d+)",
+        "/lodash\\.js/(\\d+\\.\\d+\\.\\d+)/",
+        "/lodash@(\\d+\\.\\d+\\.\\d+)/"
+      ],
+      "banner_patterns": [
+        "@license\\s+Lodash\\s+(?:<[^>]*>\\s+)?(\\d+\\.\\d+\\.\\d+)",
+        "lodash\\.com.{0,400}?VERSION\\s*=\\s*['\"](\\d+\\.\\d+\\.\\d+)['\"]"
+      ],
+      "ranges": [
+        {
+          "introduced": "0",
+          "fixed": "4.17.21",
+          "severity": "high",
+          "cves": [
+            "CVE-2021-23337",
+            "CVE-2020-8203"
+          ],
+          "summary": "_.template allows command injection and _.zipObjectDeep allows prototype pollution with untrusted input."
+        }
+      ]
+    },
+    {
+      "name": "Moment.js",
+      "id": "moment",
+      "url_patterns": [
+        "moment[.-](\\d+\\.\\d+\\.\\d+)",
+        "/moment\\.js/(\\d+\\.\\d+\\.\\d+)/",
+        "/moment@(\\d+\\.\\d+\\.\\d+)/"
+      ],
+      "banner_patterns": [
+        "//! moment\\.js\\s*\\n?\\s*//! version : (\\d+\\.\\d+\\.\\d+)"
+      ],
+      "ranges": [
+        {
+          "introduced": "0",
+          "fixed": "2.29.4",
+          "severity": "medium",
+          "cves": [
+            "CVE-2022-31129",
+            "CVE-2022-24785"
+          ],
+          "summary": "Parsing long untrusted date strings can freeze the page (ReDoS), and locale names allow path traversal."
+        }
+      ]
+    },
+    {
+      "name": "Handlebars",
+      "id": "handlebars",
+      "url_patterns": [
+        "handlebars[.-]v?(\\d+\\.\\d+\\.\\d+)",
+        "/handlebars\\.js/(\\d+\\.\\d+\\.\\d+)/",
+        "/handlebars@(\\d+\\.\\d+\\.\\d+)/"
+      ],
+      "banner_patterns": [
+        "[Hh]andlebars v(\\d+\\.\\d+\\.\\d+)"
+      ],
+      "ranges": [
+        {
+          "introduced": "0",
+          "fixed": "4.7.7",
+          "severity": "high",
+          "cves": [
+            "CVE-2021-23369",
+            "CVE-2021-23383"
+          ],
+          "summary": "Compiling templates from untrusted sources can run arbitrary code (remote code execution / prototype pollution)."
+        }
+      ]
+    }
+  ]
+}

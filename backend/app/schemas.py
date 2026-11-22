@@ -177,9 +177,9 @@ ExcludePattern = Annotated[str, StringConstraints(strip_whitespace=True, min_len
 class CrawlOptions(StrictModel):
     """Limits for a crawl. The upper bounds are enforced server-side and cannot be raised by clients."""
 
-    max_pages: int = Field(50, ge=1, le=500, description="Pages to fetch and analyse")
-    max_depth: int = Field(3, ge=0, le=10, description="Clicks away from the start page")
-    max_duration_s: int = Field(300, ge=10, le=1800, description="Hard time limit for the whole scan")
+    max_pages: int = Field(150, ge=1, le=500, description="Pages to fetch and analyse")
+    max_depth: int = Field(5, ge=0, le=10, description="Clicks away from the start page")
+    max_duration_s: int = Field(900, ge=10, le=1800, description="Hard time limit for the whole scan")
     timeout_s: int = Field(10, ge=1, le=30, description="Timeout for a single request")
     delay_ms: int = Field(100, ge=0, le=5000, description="Pause between requests")
     max_links: int = Field(500, ge=1, le=2000, description="Extra link targets to check")
@@ -247,6 +247,13 @@ class ScanCreate(StrictModel):
         return self
 
 
+class ScanStep(BaseModel):
+    """One line of a scan's live log: when, and what the worker did."""
+
+    at: datetime
+    text: str
+
+
 class ScanOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -259,6 +266,7 @@ class ScanOut(BaseModel):
     config: dict[str, Any]
     error_message: str | None
     notes: list[str] | None
+    current_step: str | None = None
     queued_at: datetime
     started_at: datetime | None
     finished_at: datetime | None
@@ -274,10 +282,36 @@ class ScanSummary(BaseModel):
     accessibility_issues: int
 
 
+class ReconForm(BaseModel):
+    page: str
+    action: str
+    method: str
+    fields: list[str]
+
+
+class ReconParameter(BaseModel):
+    url: str
+    parameters: list[str]
+
+
+class ReconSummary(BaseModel):
+    """Surface Reconnaissance: what the site is built with and where it accepts input."""
+
+    technologies: list[str]
+    forms: list[ReconForm]
+    parameters: list[ReconParameter]
+    duplicate_titles: dict[str, list[str]]
+    missing_descriptions: list[str]
+    slow_pages: list[str]
+    long_redirect_chains: list[str]
+
+
 class ScanDetail(ScanOut):
     summary: ScanSummary
     tests: "TestSummary"
     findings: "FindingSummary"
+    recon: ReconSummary | None = None
+    activity: list[ScanStep] = Field(default_factory=list)
 
 
 class PageOut(BaseModel):
@@ -318,6 +352,7 @@ class TestResultOut(BaseModel):
     duration_ms: int | None
     failure_message: str | None
     has_screenshot: bool
+    has_video: bool = False
     diagnostics: dict[str, Any]
 
 

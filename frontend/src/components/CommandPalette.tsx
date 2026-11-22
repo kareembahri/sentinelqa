@@ -99,13 +99,13 @@ export function CommandPalette({ open, onClose, items }: { open: boolean; onClos
 
   let lastGroup = "";
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[12vh]">
+    <div className="fixed inset-0 z-50 flex items-start justify-center px-3 pt-[8vh] sm:px-4 sm:pt-[12vh]">
       <div className="absolute inset-0 animate-fade-in bg-ink-950/60 backdrop-blur-sm" onClick={onClose} aria-hidden />
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Search SentinelQA"
-        className="relative w-full max-w-xl animate-fade-in overflow-hidden rounded-2xl border border-slate-200/80 bg-surface shadow-2xl shadow-black/30"
+        className="relative w-full max-w-xl animate-pop-in overflow-hidden rounded-hero border border-slate-200/80 bg-panel shadow-2xl shadow-black/30"
       >
         <div className="flex items-center gap-3 border-b border-slate-200/70 px-4">
           <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-slate-400" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" aria-hidden>
@@ -141,7 +141,7 @@ export function CommandPalette({ open, onClose, items }: { open: boolean; onClos
                   aria-selected={index === active}
                   onMouseEnter={() => setActive(index)}
                   onClick={() => choose(item)}
-                  className={`flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm ${index === active ? "bg-accent-500/10 text-slate-900" : "text-slate-700"}`}
+                  className={`flex cursor-pointer items-center gap-3 rounded-md px-3 py-3 sm:py-2.5 text-sm ${index === active ? "bg-slate-100 text-slate-900" : "text-slate-700"}`}
                 >
                   {item.severity && <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: SEVERITY_COLORS[item.severity] }} aria-hidden />}
                   <span className="truncate font-medium">{item.label}</span>

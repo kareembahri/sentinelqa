@@ -6,9 +6,9 @@ import pytest
 from playwright.sync_api import BrowserContext
 
 VIEWPORTS = {
-    "phone-375": {"width": 375, "height": 667},
-    "tablet-768": {"width": 768, "height": 1024},
-    "laptop-1440": {"width": 1440, "height": 900},
+    "phone-390": {"width": 390, "height": 844},
+    "tablet-820": {"width": 820, "height": 1180},
+    "desktop-1440": {"width": 1440, "height": 900},
 }
 
 
@@ -27,7 +27,7 @@ def test_no_horizontal_scrolling(new_context: Callable[..., BrowserContext], bas
 @pytest.mark.kind("positive")
 def test_page_declares_a_mobile_viewport(new_context: Callable[..., BrowserContext], base_url: str) -> None:
     """The page has a <meta name="viewport"> tag so phones render it at device width."""
-    page = new_context(viewport=VIEWPORTS["phone-375"]).new_page()
+    page = new_context(viewport=VIEWPORTS["phone-390"]).new_page()
     page.goto(base_url + "/")
     content = page.evaluate(
         "document.querySelector('meta[name=viewport]')?.getAttribute('content') || ''"

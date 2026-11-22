@@ -10,7 +10,7 @@ export function DetailValue({ value }: { value: unknown }) {
   if (value === null || value === undefined || value === "") return <span className="text-slate-400">—</span>;
   if (typeof value === "string") {
     return isLong(value) ? (
-      <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-all rounded bg-slate-900 p-3 font-mono text-xs text-slate-100">{value}</pre>
+      <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-all rounded bg-ink-950 p-3 font-mono text-xs text-ink-100 ring-1 ring-inset ring-ink-800">{value}</pre>
     ) : (
       <span className="break-all font-mono text-xs text-slate-800">{value}</span>
     );

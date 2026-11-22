@@ -3,15 +3,15 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 export type Theme = "light" | "dark";
 export const THEME_KEY = "sentinelqa-theme";
 
-/** The saved choice, or the computer's setting when nothing was chosen yet. */
+/** The saved choice, or dark (the security-operations look) when nothing was chosen yet. */
 export function initialTheme(): Theme {
   try {
     const saved = window.localStorage.getItem(THEME_KEY);
     if (saved === "light" || saved === "dark") return saved;
   } catch {
-    // storage can be blocked (private windows); fall back to the system setting
+    // storage can be blocked (private windows); use the default
   }
-  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return "dark";
 }
 
 interface ThemeValue {
@@ -52,7 +52,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
       aria-pressed={dark}
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
       title={dark ? "Switch to light mode" : "Switch to dark mode"}
-      className={`inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-1.5 text-sm text-ink-300 transition-colors hover:bg-white/[0.05] hover:text-white ${className}`}
+      className={`inline-flex min-h-[2.375rem] items-center gap-2 rounded-md border border-slate-200 px-3 py-1.5 text-sm text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 ${className}`}
     >
       {dark ? (
         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>

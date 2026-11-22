@@ -87,7 +87,7 @@ def _finding(finding: ReportFinding, detailed: bool) -> str:
 
 
 def _findings_section(report: Report) -> str:
-    out = ["<h2>Security findings</h2>"]
+    out = ["<h2>Vulnerability Assessment</h2>"]
     for status in ("confirmed", "suspected", "informational", "false_positive"):
         items: list[ReportFinding] = getattr(report.findings, status)
         title, intro = STATUS_TITLES[status]
@@ -112,7 +112,7 @@ def _tests_section(report: Report) -> str:
         return ""
     rate = "—" if tests.pass_rate is None else f"{round(tests.pass_rate * 100)}%"
     out = [
-        "<h2>Browser tests</h2>",
+        "<h2>Functional Assurance</h2>",
         f"<p>{tests.total} automated browser tests: <span class='ok'>{tests.passed} passed</span>, "
         f"<span class='bad'>{tests.failed} failed</span>, {tests.error} errors, {tests.skipped} skipped. Pass rate: <b>{rate}</b>.</p>",
     ]
@@ -139,7 +139,7 @@ def _crawl_section(report: Report) -> str:
         return ""
     avg = "—" if crawl.avg_response_ms is None else f"{crawl.avg_response_ms} ms"
     out = [
-        "<h2>Website crawl</h2>",
+        "<h2>Surface Reconnaissance</h2>",
         f"<p>{crawl.pages} pages checked · {crawl.error_pages} error pages · average response {avg} · "
         f"{crawl.accessibility_issues} accessibility issues.</p>",
     ]

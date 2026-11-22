@@ -37,7 +37,7 @@ describe("ScansPage", () => {
     renderApp(<ScansPage />, "/scans");
     const rows = await screen.findAllByRole("row");
     expect(rows).toHaveLength(3); // header + 2 scans
-    expect(within(rows[1]).getByText("Security scan")).toBeInTheDocument();
+    expect(within(rows[1]).getByText("Vulnerability Assessment")).toBeInTheDocument();
     expect(within(rows[1]).getByText("active")).toBeInTheDocument();
     expect(await within(rows[1]).findByText("Juice Shop")).toBeInTheDocument();
     expect(within(rows[2]).getByText("Failed")).toBeInTheDocument();
@@ -108,7 +108,7 @@ describe("Scheduled scans", () => {
       "POST /schedules": { ...weekly, id: "sch2" },
     });
     renderApp(<ScansPage />, "/scans");
-    expect(await screen.findByText("Security scan of Juice Shop")).toBeInTheDocument();
+    expect(await screen.findByText("Vulnerability Assessment of Juice Shop")).toBeInTheDocument();
     expect(screen.getByText(/Every week/)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Add schedule" }));
@@ -123,7 +123,7 @@ describe("Scheduled scans", () => {
   it("does not let viewers change schedules", async () => {
     fakeApi({ "GET /auth/me": { ...USER, role: "viewer" }, "GET /targets?limit=200": [LAB], "GET /scans?limit=100": [], "GET /schedules": [weekly] });
     renderApp(<ScansPage />, "/scans");
-    expect(await screen.findByText("Security scan of Juice Shop")).toBeInTheDocument();
+    expect(await screen.findByText("Vulnerability Assessment of Juice Shop")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add schedule" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Pause" })).not.toBeInTheDocument();
   });

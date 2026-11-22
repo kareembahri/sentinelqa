@@ -21,6 +21,15 @@ Only the latest version on the `main` branch receives fixes.
   sites can be illegal.
 - Active attack tests (OWASP ZAP) run only against **lab targets** listed in
   `ALLOWED_PRIVATE_LAB_HOSTS`, such as the bundled OWASP Juice Shop.
+- The passive Vulnerability Assessment is safe for any authorized site: it sends ordinary
+  GET requests, one OPTIONS request (which only asks which methods exist) and one TRACE
+  request with a harmless marker header. It **never** sends PUT, DELETE or attack payloads.
+  Open-redirect checks use an address that cannot exist (`sentinelqa-redirect-probe.invalid`),
+  and the TLS check only performs handshakes. Secrets found in exposed files or comments are
+  masked in the evidence (only the first two characters are kept).
+- Functional Assurance tests that send many wrong passwords or create accounts (the
+  rate-limit and registration tests) run only in the lab-only Juice Shop profile.
+  Logout, delete and unsubscribe links are never followed by any check.
 - SentinelQA is meant to run on your own computer or a private network. All ports are
   bound to `127.0.0.1` by default. Before exposing it to a network, put it behind HTTPS
   and set `COOKIE_SECURE=true`.

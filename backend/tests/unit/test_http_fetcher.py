@@ -66,3 +66,15 @@ def test_network_errors_become_fetch_errors(error: Exception, kind: str) -> None
     with fetcher_for(handler) as fetcher, pytest.raises(FetchError) as caught:
         fetcher.fetch("http://juice-shop:3000/", read_body=True)
     assert caught.value.kind == kind
+
+
+def test_one_off_requests_read_a_bounded_body_and_keep_headers() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=b"A" * 5000, headers={"Allow": "GET, OPTIONS", "Set-Cookie": "sid=1"})
+
+    with fetcher_for(handler) as fetcher:
+        response = fetcher.request("OPTIONS", "http://juice-shop:3000/")
+    assert response.status_code == 200
+    assert len(response.body) == 1000  # the same limit as a normal fetch
+    assert response.headers["allow"] == "GET, OPTIONS"
+    assert response.set_cookies == ("sid=1",)

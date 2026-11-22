@@ -15,14 +15,14 @@ Python · FastAPI · PostgreSQL · Playwright · pytest · OWASP ZAP · React ·
 
 | Module | What happens | Output |
 |---|---|---|
-| **Website crawl** | Crawls every page on the target (and only the target), checks every link, measures response times, flags basic accessibility problems | Pages, broken links, redirect chains, slow pages |
-| **Browser QA tests** | Runs Playwright + pytest suites: login, registration, forms, invalid and boundary input, search, navigation, session handling, logout, phone/tablet/desktop sizes | Pass/fail per test, with a screenshot, console errors and failed requests for every failure |
-| **Security scan** | Passive checks (security headers, cookie flags, HTTPS/HSTS, version disclosure, directory listing, verbose errors) plus, on lab targets only, an OWASP ZAP spider and active scan | Findings with severity, CWE, OWASP Top 10 category, evidence, reproduction steps and fix advice |
+| **Surface Reconnaissance** | Crawls up to 500 pages of the target (and only the target), respects robots.txt crawl-delay, checks every link, measures response times, detects the technologies in use, and maps every form, input field and URL parameter | Attack-surface map, technologies, broken links, redirect chains longer than 3 steps, pages slower than 3 s, duplicate titles, missing descriptions, accessibility problems |
+| **Functional Assurance** | Playwright + pytest suites in real Chrome, each run on phone (390x844), tablet (820x1180) and desktop (1440x900): axe-core accessibility scan of every page, keyboard navigation and visible focus, WCAG AA colour contrast, JavaScript and console errors, broken images and failed files on every page, title/language/viewport, form labels, performance on a simulated mid-range phone (LCP, layout shift, page weight). On lab targets also login, registration, field-level error messages, logout (Back and reload), session handling and a login rate-limit test | Pass/fail per test, with a screenshot, a short video, console errors and failed requests for every failure |
+| **Vulnerability Assessment** | Passive checks run twice (confirmed only if reproduced): security headers (CSP, framing, HSTS strength, Permissions-Policy, COOP, CORP), cookie flags, lifetime and scope, TLS certificate and old TLS versions, HTTP-to-HTTPS redirect, exposed files (.env, .git, backups, database dumps, source maps), dangerous HTTP methods and TRACE, CSRF tokens and password forms, open redirects, outdated JavaScript libraries with known CVEs, mixed content, internal IPs and secrets in comments, security.txt, CORS, version disclosure, directory listing, verbose errors. On lab targets only, an OWASP ZAP spider and active scan | Findings with severity, CWE, OWASP Top 10 category, evidence, reproduction steps and fix advice |
 | **Review** | A person records a verdict on each finding (confirmed, false positive, informational) with a required note | An audited trail of who decided what, and why |
 | **Reports** | One scan or a whole target, as PDF, HTML or JSON (with a published JSON Schema) | Sample reports below |
 | **Security grade** | Each website gets a grade from A to F, worked out from its open findings, so anyone can understand the result at a glance | Overview and Targets pages |
 | **Scheduled scans** | Any scan can repeat every day or every week; the worker starts it by itself, with the same safety checks as a scan started by hand | Scans page |
-| **Compare scans** | Each security scan shows what is **new**, what was **fixed** and what is **still open** since the previous one | Scan detail page |
+| **Compare scans** | Each Vulnerability Assessment shows what is **new**, what was **fixed** and what is **still open** since the previous one | Scan detail page |
 | **Two-factor login** | Optional codes from an authenticator app (Google or Microsoft Authenticator), with single-use recovery codes | Settings page |
 | **Accounts and roles** | People can ask for an account; you approve it. Viewers follow scans and read results; testers also see the evidence, run scans and download reports; admins manage everything | Activity log of every login and change |
 
@@ -126,11 +126,11 @@ Everything listens on `127.0.0.1` only, so nobody else on your network can reach
 1. Log in at http://localhost:5173. In **Settings**, set your name (reports show your name, never your email).
 2. **Targets**: add `Juice Shop` with the address `http://juice-shop:3000`, and tick
    *This is a lab target I own*.
-3. **Scans**: choose the target and **Website crawl**. Watch the progress bar, then open the scan
+3. **Scans**: choose the target and **Surface Reconnaissance**. Watch the progress bar, then open the scan
    to see pages, links and response times.
-4. Run **Browser QA tests** with the *Juice Shop* test profile. In **Test results**, open the failed
+4. Run **Functional Assurance** with the *Juice Shop* test profile. In **Test results**, open the failed
    test to see its screenshot and the reason.
-5. Run a **Security scan** with ZAP active scanning switched on (the AJAX spider finds more).
+5. Run a **Vulnerability Assessment** with ZAP active scanning switched on (the AJAX spider finds more).
    In **Findings**, filter by *High*.
 6. Open a finding, follow **How to reproduce**, and record your verdict with a note.
 7. On **Targets**, download the **full report** (latest scans) as PDF, HTML or JSON.

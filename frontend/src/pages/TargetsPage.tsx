@@ -80,9 +80,33 @@ export function TargetsPage() {
       {error && <ErrorBox message={error.message} onRetry={reload} />}
       {data && data.length === 0 && <EmptyState title="No targets yet">{canEdit(user) ? "Add one to start scanning." : "Ask a tester or admin to add one."}</EmptyState>}
       {data && data.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-surface shadow-sm">
+        <>
+        <ul className="space-y-3 md:hidden" aria-label="Targets">
+          {data.map((target) => (
+            <li key={target.id} className="rounded-card border border-slate-200 bg-panel p-4">
+              <div className="flex items-start gap-3">
+                <GradeBadge grade={gradeOf.get(target.id)?.grade ?? null} score={gradeOf.get(target.id)?.score} />
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-2 font-medium text-slate-900">
+                    <span className="truncate">{target.name}</span>
+                    {target.is_lab && <span className="shrink-0 rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-medium text-violet-700 ring-1 ring-inset ring-violet-300">Lab</span>}
+                  </p>
+                  <p className="truncate font-mono text-xs text-slate-500">{target.base_url}</p>
+                  <p className="mt-1 text-xs text-slate-500">Added {formatDateTime(target.created_at)}</p>
+                </div>
+              </div>
+              {canEdit(user) && (
+                <div className="mt-3 border-t border-slate-200/70 pt-3">
+                  <p className="mb-2 text-xs text-slate-500">Full report (latest scans)</p>
+                  <ReportButtons path={`/reports/targets/${target.id}`} compact />
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+        <div className="hidden overflow-x-auto rounded-card border border-slate-200 bg-panel md:block">
           <table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="bg-slate-50/70 text-left text-xs font-medium text-slate-500">
+            <thead className="bg-slate-100/50 text-left text-xs font-medium text-slate-500">
               <tr>
                 <th scope="col" className="px-4 py-3">Grade</th>
                 <th scope="col" className="px-4 py-3">Name</th>
@@ -112,6 +136,7 @@ export function TargetsPage() {
             </tbody>
           </table>
         </div>
+        </>
       )}
     </>
   );

@@ -10,7 +10,7 @@ it("shows the totals from the server", async () => {
   expect(screen.getByText("18")).toBeInTheDocument(); // open findings
   expect(screen.getByText("8 confirmed, 10 suspected")).toBeInTheDocument();
   expect(screen.getByText("45 of 46 tests passed")).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: /Security scan/ })).toHaveAttribute("href", "/scans/s1");
+  expect(screen.getByRole("link", { name: /Vulnerability Assessment/ })).toHaveAttribute("href", "/scans/s1");
 });
 
 it("shows honest empty states instead of fake numbers", async () => {

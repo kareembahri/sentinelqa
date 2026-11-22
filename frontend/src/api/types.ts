@@ -43,9 +43,26 @@ export interface Scan {
   config: Record<string, unknown>;
   error_message: string | null;
   notes: string[] | null;
+  /** What the worker is doing right now (null when idle or finished). */
+  current_step?: string | null;
   queued_at: string;
   started_at: string | null;
   finished_at: string | null;
+}
+
+export interface ScanStep {
+  at: string;
+  text: string;
+}
+
+export interface ReconSummary {
+  technologies: string[];
+  forms: { page: string; action: string; method: string; fields: string[] }[];
+  parameters: { url: string; parameters: string[] }[];
+  duplicate_titles: Record<string, string[]>;
+  missing_descriptions: string[];
+  slow_pages: string[];
+  long_redirect_chains: string[];
 }
 
 export interface ScanDetail extends Scan {
@@ -60,6 +77,10 @@ export interface ScanDetail extends Scan {
   };
   tests: { total: number; passed: number; failed: number; skipped: number; error: number };
   findings: { total: number; by_severity: Record<Severity, number>; by_status: Record<FindingStatus, number> };
+  /** Surface Reconnaissance results (crawl scans only). */
+  recon?: ReconSummary | null;
+  /** The live step log, oldest first. */
+  activity?: ScanStep[];
 }
 
 export interface Overview {
@@ -127,6 +148,8 @@ export interface TestResult {
   duration_ms: number | null;
   failure_message: string | null;
   has_screenshot: boolean;
+  /** A short video of the browser, recorded when the test failed. */
+  has_video?: boolean;
   diagnostics: Record<string, unknown>;
 }
 

@@ -38,13 +38,13 @@ export function ConfirmDialog({
   }, [onCancel]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center p-3 sm:items-center sm:p-4">
       <div className="absolute inset-0 animate-fade-in bg-ink-950/60 backdrop-blur-sm" onClick={onCancel} aria-hidden />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-title"
-        className="relative w-full max-w-sm animate-fade-in rounded-2xl border border-slate-200/80 bg-surface p-6 shadow-2xl shadow-black/30"
+        className="pb-safe relative w-full max-w-sm animate-sheet-up rounded-hero border border-slate-200/80 bg-panel p-6 shadow-2xl shadow-black/30 sm:animate-pop-in"
       >
         <h2 id="confirm-title" className="text-lg font-semibold text-slate-900">{title}</h2>
         {children && <div className="mt-2 text-sm leading-relaxed text-slate-600">{children}</div>}
@@ -53,7 +53,7 @@ export function ConfirmDialog({
             ref={cancelRef}
             type="button"
             onClick={onCancel}
-            className="inline-flex items-center justify-center rounded-lg border border-slate-300/80 bg-surface px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 active:scale-[0.98]"
+            className="inline-flex min-h-[2.75rem] items-center justify-center rounded-md border border-slate-300/80 bg-panel px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 active:scale-[0.98]"
           >
             Cancel
           </button>
@@ -61,7 +61,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="inline-flex items-center justify-center rounded-lg bg-[#dc2626] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#b91c1c] active:scale-[0.98] disabled:opacity-60"
+            className="inline-flex min-h-[2.75rem] items-center justify-center rounded-md bg-[#dc2626] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#b91c1c] active:scale-[0.98] disabled:opacity-60"
           >
             {busy ? busyLabel ?? confirmLabel : confirmLabel}
           </button>

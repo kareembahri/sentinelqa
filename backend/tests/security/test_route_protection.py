@@ -50,6 +50,7 @@ ROUTES: dict[tuple[str, str], str] = {
     ("GET", "/api/scans/{scan_id}/compare"): VIEWER,
     ("GET", "/api/scans/{scan_id}/tests"): VIEWER,
     ("GET", "/api/scans/{scan_id}/tests/{result_id}/screenshot"): VIEWER,
+    ("GET", "/api/scans/{scan_id}/tests/{result_id}/video"): VIEWER,
     ("GET", "/api/stats/overview"): VIEWER,
     ("GET", "/api/stats/scores"): VIEWER,
     ("GET", "/api/stats/activity"): VIEWER,

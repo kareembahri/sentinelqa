@@ -58,6 +58,38 @@ class HttpxFetcher:
         except httpx.HTTPError as exc:
             raise FetchError("connection", "Connection failed") from exc
 
+    def request(self, method: str, url: str, *, headers: dict[str, str] | None = None) -> FetchResponse:
+        """One request with another method (OPTIONS, TRACE), never following redirects."""
+        started = time.perf_counter()
+        try:
+            with self._client.stream(method, url, headers=headers) as response:
+                chunks: list[bytes] = []
+                size = 0
+                for chunk in response.iter_bytes():
+                    chunks.append(chunk)
+                    size += len(chunk)
+                    if size >= self._max_body_bytes:
+                        break  # a hostile server must not make the worker read gigabytes
+                body = b"".join(chunks)[: self._max_body_bytes]
+                status_code = response.status_code
+                final_url = str(response.url)
+                response_headers = {name.lower(): value for name, value in response.headers.items()}
+                set_cookies = tuple(response.headers.get_list("set-cookie"))
+        except httpx.TimeoutException as exc:
+            raise FetchError("timeout", "Request timed out") from exc
+        except httpx.InvalidURL as exc:
+            raise FetchError("invalid", "Invalid URL") from exc
+        except httpx.HTTPError as exc:
+            raise FetchError("connection", "Connection failed") from exc
+        return FetchResponse(
+            url=final_url,
+            status_code=status_code,
+            headers=response_headers,
+            body=body,
+            elapsed_ms=int((time.perf_counter() - started) * 1000),
+            set_cookies=set_cookies,
+        )
+
     def close(self) -> None:
         self._client.close()
 

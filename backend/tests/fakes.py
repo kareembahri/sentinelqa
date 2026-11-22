@@ -16,6 +16,7 @@ class FakePage:
     error: str | None = None  # "timeout" or "connection" to simulate network failures
     elapsed_ms: int = 12
     cookies: list[str] = field(default_factory=list)  # raw Set-Cookie header values
+    echo_request: bool = False  # TRACE: answer with the request, like a server with TRACE enabled
 
 
 def html(body: str, *, title: str = "Page", lang: str = "en") -> str:
@@ -35,6 +36,7 @@ class FakeFetcher:
         self.pages = pages
         self.requests: list[str] = []
         self.request_headers: list[dict[str, str]] = []
+        self.methods: list[str] = []  # methods other than GET, in order
         self.closed = False
 
     def fetch(self, url: str, *, read_body: bool, headers: dict[str, str] | None = None) -> FetchResponse:
@@ -49,6 +51,26 @@ class FakeFetcher:
             status_code=page.status,
             headers=headers,
             body=page.body.encode() if read_body else b"",
+            elapsed_ms=page.elapsed_ms,
+            set_cookies=tuple(page.cookies),
+        )
+
+    def request(self, method: str, url: str, *, headers: dict[str, str] | None = None) -> FetchResponse:
+        """Other methods: a page stored under "METHOD url" answers, anything else gets 405."""
+        self.requests.append(url)
+        self.request_headers.append(dict(headers or {}))
+        self.methods.append(method)
+        page = self.pages.get(f"{method} {url}", FakePage(status=405, body="Method Not Allowed", content_type="text/plain"))
+        if page.error:
+            raise FetchError(page.error, "Request timed out" if page.error == "timeout" else "Connection failed")
+        body = page.body
+        if method == "TRACE" and page.echo_request:
+            body = f"TRACE {url} HTTP/1.1\r\n" + "".join(f"{k}: {v}\r\n" for k, v in (headers or {}).items())
+        return FetchResponse(
+            url=url,
+            status_code=page.status,
+            headers={"content-type": page.content_type, **{k.lower(): v for k, v in page.headers.items()}},
+            body=body.encode(),
             elapsed_ms=page.elapsed_ms,
             set_cookies=tuple(page.cookies),
         )

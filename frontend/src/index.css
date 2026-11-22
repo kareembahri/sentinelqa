@@ -5,24 +5,40 @@
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
-    @apply bg-slate-50 font-sans text-slate-900 antialiased;
+    @apply bg-canvas font-sans text-slate-900 antialiased;
     font-feature-settings: "ss01", "ss02";
     text-rendering: optimizeLegibility;
+    min-height: 100dvh;
   }
 
-  /* A faint scanner grid behind every page, fading out towards the bottom. */
+  /*
+   * Behind the dashboard: a faint red glow at the top (the threat colour, kept quiet) and a fine
+   * instrument grid that fades out. The login page paints over both with its own background.
+   */
   body::before {
     content: "";
     position: fixed;
-    inset: 0 0 auto 0;
-    height: 520px;
+    inset: 0;
     pointer-events: none;
     z-index: -1;
-    background-image: radial-gradient(rgb(var(--c-slate-400) / 0.28) 1px, transparent 1px);
-    background-size: 22px 22px;
+    background: radial-gradient(70rem 26rem at 70% -12%, rgb(239 68 68 / 0.07), transparent 65%);
+  }
+
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: 640px;
+    pointer-events: none;
+    z-index: -1;
+    background-image:
+      linear-gradient(rgb(var(--c-slate-400) / 0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--c-slate-400) / 0.07) 1px, transparent 1px);
+    background-size: 40px 40px;
     mask-image: linear-gradient(to bottom, black, transparent);
     -webkit-mask-image: linear-gradient(to bottom, black, transparent);
   }
@@ -36,8 +52,17 @@
     outline-offset: 2px;
   }
 
+  /* Inside the dashboard: a sky-blue focus ring (red is kept for threats) and red text selection. */
+  .app-shell ::selection {
+    background: rgb(239 68 68 / 0.3);
+  }
+
+  .app-shell :focus-visible {
+    outline-color: rgb(56 189 248 / 0.9);
+  }
+
   h1, h2, h3 {
-    letter-spacing: -0.015em;
+    letter-spacing: -0.02em;
   }
 
   code, pre, kbd {
@@ -48,6 +73,30 @@
   * {
     scrollbar-width: thin;
     scrollbar-color: rgb(var(--c-slate-300)) transparent;
+  }
+
+  /* Phones: dashboard fields at 16px so iPhones do not zoom in when you tap one. */
+  @media (max-width: 639px) {
+    .app-shell input, .app-shell select, .app-shell textarea {
+      font-size: 16px !important;
+    }
+  }
+}
+
+@layer utilities {
+  /* Room for the iPhone home bar and notch. */
+  .pb-safe {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+  .pt-safe {
+    padding-top: env(safe-area-inset-top);
+  }
+  .bottom-safe {
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+  /* Page content stays clear of the phone tab bar. */
+  .pb-tabbar {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
   }
 }
 

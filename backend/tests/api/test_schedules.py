@@ -46,7 +46,7 @@ def test_tester_creates_a_weekly_schedule(
     assert response.status_code == 201, response.text
     body = response.json()
     assert body["target_name"] == "Juice Shop" and body["frequency"] == "weekly" and body["enabled"] is True
-    assert body["options"]["max_pages"] == 50  # the same defaults as a scan started by hand
+    assert body["options"]["max_pages"] == 150  # the same defaults as a scan started by hand
     schedule = db_session.scalars(select(Schedule)).one()
     assert schedule.created_by == tester.id
     assert db_session.scalars(select(AuditLog.action)).all()[-1] == "schedule.created"

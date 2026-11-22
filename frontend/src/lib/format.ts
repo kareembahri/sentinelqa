@@ -20,11 +20,35 @@ export function formatDuration(startIso: string | null, endIso: string | null, n
 }
 
 export const SCAN_TYPE_LABELS: Record<ScanType, string> = {
-  crawl: "Website crawl",
-  qa: "Browser QA tests",
-  security: "Security scan",
-  full: "Full scan",
+  crawl: "Surface Reconnaissance",
+  qa: "Functional Assurance",
+  security: "Vulnerability Assessment",
+  full: "Full Assessment",
 };
+
+/** What each area does, in one line. */
+export const SCAN_TYPE_HINTS: Record<ScanType, string> = {
+  crawl: "Maps every page, link, form and technology; finds broken links, slow pages and accessibility gaps",
+  qa: "Real Chrome on phone, tablet and desktop: errors, accessibility, keyboard, contrast and speed",
+  security: "Headers, cookies, TLS, exposed files, outdated libraries, open redirects; plus OWASP ZAP attacks on labs",
+  full: "All three areas",
+};
+
+/**
+ * Time left, estimated from the real progress so far: "about 4 min left".
+ * Null until there is enough progress to estimate honestly.
+ */
+export function estimateRemaining(startedIso: string | null, progressPct: number, now: Date = new Date()): string | null {
+  if (!startedIso || progressPct < 5 || progressPct >= 100) return null;
+  // The worker holds progress at 99 until the work really ends, so a time estimate would be a guess here.
+  if (progressPct >= 99) return "finishing up";
+  const elapsed = (now.getTime() - new Date(startedIso).getTime()) / 1000;
+  if (!(elapsed > 5)) return null;
+  const left = Math.round((elapsed * (100 - progressPct)) / progressPct);
+  if (left < 60) return "less than a minute left";
+  const minutes = Math.round(left / 60);
+  return minutes < 60 ? `about ${minutes} min left` : `about ${Math.floor(minutes / 60)} h ${minutes % 60} min left`;
+}
 
 export const SCAN_STATUS_LABELS: Record<ScanStatus, string> = {
   queued: "Queued",

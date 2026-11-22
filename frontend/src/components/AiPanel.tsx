@@ -25,7 +25,7 @@ const TEXT = {
 
 function Answer({ insight }: { insight: AiInsight }) {
   return (
-    <article className="rounded-lg border border-violet-200 bg-violet-50/40 p-3">
+    <article className="rounded-md border border-violet-200 bg-violet-50/40 p-3">
       <p className="mb-2 flex flex-wrap items-center gap-2 text-xs text-violet-800">
         <span className="rounded-full bg-violet-100 px-2 py-0.5 font-medium">{AI_LABEL}</span>
         <span className="text-slate-500">{insight.model} · {formatDateTime(insight.created_at)}</span>

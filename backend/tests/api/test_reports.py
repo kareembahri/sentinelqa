@@ -181,7 +181,7 @@ def test_target_report_uses_the_latest_completed_scan_of_each_type(
     assert (data.crawl.pages, data.crawl.error_pages, data.crawl.accessibility_issues, data.crawl.avg_response_ms) == (2, 1, 1, 200)
     assert [link.target_url for link in data.crawl.problem_links] == ["http://juice-shop:3000/missing"]
     assert any("1 confirmed critical/high" in line for line in data.summary.highlights)
-    assert any("2 of 3 passed" in line for line in data.summary.highlights)
+    assert any("2 of 3 browser tests passed" in line for line in data.summary.highlights)
     assert response.headers["content-disposition"].startswith('attachment; filename="sentinelqa-juice-shop-all-')
 
 
@@ -219,7 +219,7 @@ def test_pdf_is_printed_from_the_html(
     assert response.status_code == 200
     assert response.headers["content-type"] == "application/pdf"
     assert response.content == b"%PDF-1.7 fake"
-    assert "Browser tests" in printed[0] and "Start page threw an error" in printed[0]
+    assert "Functional Assurance" in printed[0] and "Start page threw an error" in printed[0]
 
 
 def test_pdf_failure_is_explained(
@@ -272,9 +272,9 @@ def test_reports_only_show_what_was_scanned(
     login_as(Role.TESTER)
     qa_html = get(client, f"scans/{site['qa'].id}", "html").text  # type: ignore[attr-defined]
     assert "Tests passed" in qa_html
-    assert "Security findings" not in qa_html and ">Confirmed<" not in qa_html and "Pages crawled" not in qa_html
+    assert "Vulnerability Assessment" not in qa_html and ">Confirmed<" not in qa_html and "Pages crawled" not in qa_html
     assert "open security finding" not in qa_html
 
     security_html = get(client, f"scans/{site['security'].id}", "html").text  # type: ignore[attr-defined]
-    assert "Security findings" in security_html
+    assert "Vulnerability Assessment" in security_html
     assert "Tests passed" not in security_html and "Pages crawled" not in security_html

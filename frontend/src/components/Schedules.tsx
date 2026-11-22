@@ -38,7 +38,7 @@ function AddSchedule({ targets, onAdded, onClose }: { targets: Target[]; onAdded
   };
 
   return (
-    <form onSubmit={onSubmit} className="mb-5 grid gap-4 rounded-xl border border-slate-200/80 bg-slate-50/60 p-4 sm:grid-cols-3">
+    <form onSubmit={onSubmit} className="mb-5 grid gap-4 rounded-md border border-slate-200/80 bg-slate-50/60 p-4 sm:grid-cols-3">
       <div>
         <label htmlFor="schedule-target" className={labelClass}>Website</label>
         <select id="schedule-target" value={targetId} onChange={(e) => setTargetId(e.target.value)} className={inputClass}>

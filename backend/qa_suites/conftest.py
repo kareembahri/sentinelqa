@@ -14,18 +14,21 @@ is blocked and recorded, so a page cannot make the test browser talk to other si
 
 import json
 import re
+import shutil
 from collections.abc import Callable, Iterator
 from typing import Any
 
 import pytest
 from playwright.sync_api import Browser, BrowserContext, ConsoleMessage, Page, Request, Response, Route, sync_playwright
-from settings import ARTIFACTS_DIR, BASE_URL, TARGET_URL, TIMEOUT_MS, same_origin
+from settings import ARTIFACTS_DIR, BASE_URL, SCREEN_LABELS, TARGET_URL, TIMEOUT_MS, same_origin
 
 if not TARGET_URL:
     raise pytest.UsageError("SQA_TARGET_URL is not set: the QA suites need a target to test")
 
 DESKTOP = {"width": 1440, "height": 900}
 CONTEXTS_KEY = pytest.StashKey[list[BrowserContext]]()
+FAILED_KEY = pytest.StashKey[bool]()
+VIDEO_SIZE = {"width": 960, "height": 600}
 MAX_DIAGNOSTIC_ITEMS = 50
 
 
@@ -95,8 +98,14 @@ def new_context(
         page.on("response", on_response)
         page.on("requestfailed", on_failed)
 
-    def make(viewport: dict[str, int] | None = None) -> BrowserContext:
-        context = browser.new_context(viewport=viewport or DESKTOP, ignore_https_errors=False)
+    video_dir = ARTIFACTS_DIR / "video-tmp" / _safe_name(request.node.nodeid)
+
+    def make(viewport: dict[str, int] | None = None, **options: Any) -> BrowserContext:
+        # Every browser window is recorded; the video is kept only if the test fails.
+        context = browser.new_context(
+            viewport=viewport or DESKTOP, ignore_https_errors=False,
+            record_video_dir=str(video_dir), record_video_size=VIDEO_SIZE, **options,
+        )
         context.set_default_timeout(TIMEOUT_MS)
         context.route("**/*", guard)
         context.on("page", watch)
@@ -105,8 +114,18 @@ def new_context(
         return context
 
     yield make
+    videos = [page.video for context in contexts for page in context.pages if page.video]
     for context in contexts:
-        context.close()
+        context.close()  # finishes writing the videos
+    failed = request.node.stash.get(FAILED_KEY, False)
+    if failed and videos:
+        try:
+            kept = ARTIFACTS_DIR / f"{_safe_name(request.node.nodeid)}.webm"
+            shutil.move(str(videos[0].path()), kept)
+            request.node.user_properties.append(("video", kept.name))
+        except Exception as exc:  # noqa: BLE001 - a missing video must not hide the real failure
+            request.node.user_properties.append(("video_error", type(exc).__name__))
+    shutil.rmtree(video_dir, ignore_errors=True)
 
 
 @pytest.fixture
@@ -136,9 +155,15 @@ def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[None]) ->
         function = getattr(item, "function", None)
         doc = (function.__doc__ or "").strip().splitlines() if function is not None else []
         item.user_properties.append(("kind", marker.args[0] if marker and marker.args else "positive"))
-        item.user_properties.append(("description", doc[0].strip() if doc else item.name))
+        description = doc[0].strip() if doc else item.name
+        callspec = getattr(item, "callspec", None)
+        screen = callspec.params.get("screen_name") if callspec else None
+        if screen in SCREEN_LABELS:
+            description = f"{description} [{SCREEN_LABELS[screen]}]"
+        item.user_properties.append(("description", description))
 
     if report.when == "call" and report.failed:
+        item.stash[FAILED_KEY] = True
         ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
         name = _safe_name(item.nodeid)
         pages = [page for context in item.stash.get(CONTEXTS_KEY, []) for page in context.pages]

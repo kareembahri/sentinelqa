@@ -217,6 +217,33 @@ codes** somewhere safe. From then on, logging in asks for the code after the pas
 - "That code is not right": the phone's clock is probably off. Turn on automatic time on the phone.
 - The same code cannot be used twice; wait for the next one (every 30 seconds).
 
+## The three assessment areas
+
+| Area (scan type) | What it adds | Where the code is |
+|---|---|---|
+| Surface Reconnaissance (`crawl`) | Up to 500 pages, robots.txt `Crawl-delay` respected (capped at 10 s), technologies, forms and URL parameters (the attack surface), duplicate titles, missing descriptions, slow pages, long redirect chains | `worker/scanner/crawler.py`, `worker/scanner/tech.py`, `_recon()` in `app/api/scans.py` |
+| Functional Assurance (`qa`) | Every generic test on phone, tablet and desktop; axe-core; keyboard; contrast; every-page errors; performance; form labels; on Juice Shop also logout/Back/reload, login rate limit and field-level errors; a video of every failed test | `qa_suites/generic/`, `qa_suites/juice_shop/test_security_behaviour.py`, limits in `qa_suites/thresholds.json` |
+| Vulnerability Assessment (`security`) | Exposed files, HTTP methods and TRACE, TLS and HTTPS redirect, HSTS strength, CSRF tokens, password forms, open redirects, outdated JavaScript libraries, mixed content, leaks in comments, security.txt, cookie lifetime and scope, Permissions-Policy, COOP, CORP | `worker/security/deep_checks.py`, `worker/security/tls.py`, `worker/security/libraries.py` + `vulnerable_libraries.json` |
+
+The stored type values (`crawl`, `qa`, `security`) did not change, so older scans keep working.
+
+**Live progress.** The worker writes each real step to the scan's log (`scans.activity`, the
+last 300 lines) and the current step to `scans.current_step`. The scan page shows them like a
+terminal and estimates the time left from the real progress. A scan is marked completed the
+moment its work is done; there is no artificial waiting.
+
+**axe-core** (the accessibility engine) is downloaded into the worker image at build time by
+`scripts/fetch_axe.py`, and checked against the sha512 value npm publishes. If the download
+fails, the image still builds and the accessibility test reports "skipped".
+
+**Thresholds** for performance and contrast are in `backend/qa_suites/thresholds.json`.
+**Vulnerable library versions** are in `backend/worker/security/vulnerable_libraries.json`;
+update it when a library publishes a security release.
+
+**Checking everything at once (Windows):** double-click `Check SentinelQA.bat` on the Desktop.
+It rebuilds the images and writes every result (code checks, migrations, backend tests,
+dashboard type check, tests and build) to the `check-results` folder.
+
 ## Opening the dashboard on your phone (home Wi-Fi only)
 
 Normally only this computer can open SentinelQA. To use it on your phone at home:
@@ -322,7 +349,7 @@ docker compose run --rm api pip freeze | Out-File -Encoding utf8 backend/require
 | `Executable doesn't exist at /ms-playwright/...` | The image was built before Phase 4. Run `docker compose build` again. |
 | Many QA tests fail with timeouts | Juice Shop may still be starting. Wait a minute, then start the scan again. |
 | `required variable ZAP_API_KEY is missing a value` | Add `ZAP_API_KEY=<generated value>` to `.env` (Phase 5B). |
-| Security scan `failed`: "The OWASP ZAP stage failed: OWASP ZAP is not reachable" | ZAP needs about a minute to start. Check `docker compose ps zap` and `docker compose logs zap`, then scan again. The passive findings of the failed scan are kept. |
+| Vulnerability Assessment `failed`: "The OWASP ZAP stage failed: OWASP ZAP is not reachable" | ZAP needs about a minute to start. Check `docker compose ps zap` and `docker compose logs zap`, then scan again. The passive findings of the failed scan are kept. |
 | ZAP stage fails with "HTTP 403" | The worker and ZAP have different keys. Run `docker compose up -d` after changing `.env`, so both restart with the new key. |
 | `400 Active scanning needs OWASP ZAP` | The API has no ZAP_URL: the stack was started with an old `docker-compose.yml`. Run `docker compose up -d`. |
 | http://localhost:5173 does not open | The dashboard is still installing. Check `docker compose logs frontend`. |

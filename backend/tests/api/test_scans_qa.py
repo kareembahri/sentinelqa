@@ -174,3 +174,22 @@ def test_screenshot_of_another_scan_or_without_file_is_404(
     assert client.get(f"/api/scans/{uuid.uuid4()}/tests/{failed.id}/screenshot").status_code == 404
     assert client.get(f"/api/scans/{scan.id}/tests/{passed.id}/screenshot").status_code == 404
     assert client.get(f"/api/scans/{scan.id}/tests/{uuid.uuid4()}/screenshot").status_code == 404
+
+
+def test_failure_video_is_served_and_paths_are_checked(
+    client: TestClient, login_as: Callable[[Role], User], finished_qa_scan: tuple[Scan, TestResult, TestResult], db_session: Session,
+) -> None:
+    scan, failed, passed = finished_qa_scan
+    folder = Path(get_settings().artifacts_dir) / str(scan.id)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "failed.webm").write_bytes(b"WEBM")
+    failed.video_path = f"{scan.id}/failed.webm"
+    passed.video_path = f"{scan.id}/../../escape.webm"
+    db_session.commit()
+    login_as(Role.VIEWER)
+    response = client.get(f"/api/scans/{scan.id}/tests/{failed.id}/video")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "video/webm"
+    assert client.get(f"/api/scans/{scan.id}/tests/{passed.id}/video").status_code == 404
+    results = {r["id"]: r for r in client.get(f"/api/scans/{scan.id}/tests").json()}
+    assert results[str(failed.id)]["has_video"] is True

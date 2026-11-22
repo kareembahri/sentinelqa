@@ -5,9 +5,11 @@ runs it; the dashboard polls GET /api/scans/{id} for progress.
 """
 
 import uuid
+from collections import defaultdict
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qsl, urlsplit
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
 from fastapi.responses import FileResponse
@@ -37,6 +39,9 @@ from app.schemas import (
     FindingSummary,
     LinkOut,
     PageOut,
+    ReconForm,
+    ReconParameter,
+    ReconSummary,
     ScanComparison,
     ScanCreate,
     ScanDetail,
@@ -91,6 +96,57 @@ def _summary(db: DbSession, scan_id: uuid.UUID) -> ScanSummary:
         links_total=sum(by_result.values()),
         links_by_result={result.value: by_result.get(result.value, 0) for result in LinkResult},
         accessibility_issues=issues,
+    )
+
+
+SLOW_PAGE_MS = 3000
+RECON_LIST_LIMIT = 100
+
+
+def _recon(db: DbSession, scan_id: uuid.UUID) -> ReconSummary:
+    """Surface Reconnaissance: technologies, the input points (forms and URL parameters) and page quality."""
+    pages = db.execute(
+        select(Page.url, Page.title, Page.meta, Page.response_ms, Page.status_code).where(Page.scan_id == scan_id).order_by(Page.depth)
+    ).all()
+    technologies: dict[str, None] = {}
+    forms: list[ReconForm] = []
+    titles: dict[str, list[str]] = defaultdict(list)
+    missing_descriptions: list[str] = []
+    slow: list[str] = []
+    long_chains: list[str] = []
+    parameters: dict[str, set[str]] = defaultdict(set)
+    for url, title, meta, response_ms, status_code in pages:
+        meta = meta or {}
+        for name in meta.get("technologies", []):
+            technologies.setdefault(str(name), None)
+        for form in meta.get("forms", [])[:10]:
+            if len(forms) < RECON_LIST_LIMIT:
+                forms.append(ReconForm(page=url, action=str(form.get("action") or url)[:300], method=str(form.get("method", "get"))[:10],
+                                       fields=[str(field)[:100] for field in form.get("fields", [])][:30]))
+        ok_html = status_code is not None and 200 <= status_code < 300 and "html" in str(meta.get("content_type", ""))
+        if ok_html and title:
+            titles[title].append(url)
+        if ok_html and not str(meta.get("description", "")).strip():
+            missing_descriptions.append(url)
+        if response_ms is not None and response_ms > SLOW_PAGE_MS:
+            slow.append(f"{url} ({response_ms / 1000:.1f} s)")
+        if int(meta.get("redirects", 0) or 0) > 3:
+            long_chains.append(url)
+        query = urlsplit(url).query
+        if query:
+            parameters[url.split("?", 1)[0]].update(name for name, _ in parse_qsl(query, keep_blank_values=True))
+    for target_url in db.scalars(select(Link.target_url).where(Link.scan_id == scan_id, Link.internal.is_(True))):
+        query = urlsplit(target_url).query
+        if query:
+            parameters[target_url.split("?", 1)[0]].update(name for name, _ in parse_qsl(query, keep_blank_values=True))
+    return ReconSummary(
+        technologies=sorted(technologies),
+        forms=forms,
+        parameters=[ReconParameter(url=url, parameters=sorted(names)[:30]) for url, names in sorted(parameters.items()) if names][:RECON_LIST_LIMIT],
+        duplicate_titles={title: urls[:10] for title, urls in titles.items() if len(urls) > 1},
+        missing_descriptions=missing_descriptions[:RECON_LIST_LIMIT],
+        slow_pages=slow[:RECON_LIST_LIMIT],
+        long_redirect_chains=long_chains[:RECON_LIST_LIMIT],
     )
 
 
@@ -234,6 +290,8 @@ def get_scan(scan_id: uuid.UUID, _: ViewerUser, db: DbSession) -> ScanDetail:
             "summary": _summary(db, scan.id),
             "tests": _test_summary(db, scan.id),
             "findings": _finding_summary(db, scan.id),
+            "recon": _recon(db, scan.id) if scan.type == ScanType.CRAWL else None,
+            "activity": scan.activity or [],
         }
     )
 
@@ -327,6 +385,7 @@ def list_test_results(
             duration_ms=result.duration_ms,
             failure_message=result.failure_message,
             has_screenshot=result.screenshot_path is not None,
+            has_video=result.video_path is not None,
             diagnostics=result.diagnostics or {},
         )
         for result, case in db.execute(query.limit(limit).offset(offset)).all()
@@ -345,6 +404,20 @@ def get_test_screenshot(scan_id: uuid.UUID, result_id: uuid.UUID, _: ViewerUser,
     if not path.is_relative_to(root / str(scan_id)) or path.suffix != ".png" or not path.is_file():
         raise not_found
     return FileResponse(path, media_type="image/png")
+
+
+@router.get("/{scan_id}/tests/{result_id}/video", response_class=FileResponse)
+def get_test_video(scan_id: uuid.UUID, result_id: uuid.UUID, _: ViewerUser, db: DbSession) -> FileResponse:
+    """Video of the browser during a failed test. Same path checks as the screenshot."""
+    not_found = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Video not found")
+    result = db.get(TestResult, result_id)
+    if result is None or result.scan_id != scan_id or not result.video_path:
+        raise not_found
+    root = Path(get_settings().artifacts_dir).resolve()
+    path = (root / result.video_path).resolve()
+    if not path.is_relative_to(root / str(scan_id)) or path.suffix != ".webm" or not path.is_file():
+        raise not_found
+    return FileResponse(path, media_type="video/webm")
 
 
 OPEN_STATUSES = (FindingStatus.SUSPECTED, FindingStatus.CONFIRMED)

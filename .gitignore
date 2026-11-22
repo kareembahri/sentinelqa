@@ -36,3 +36,6 @@ Thumbs.db
 *.log
 # Temporary file from checking library upgrades
 backend/upgrade-report.json
+
+# Results of Check SentinelQA.bat
+check-results/

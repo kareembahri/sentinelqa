@@ -1,4 +1,4 @@
-import { formatDuration, percent, timeAgo } from "./format";
+import { estimateRemaining, formatDuration, percent, timeAgo } from "./format";
 
 describe("formatDuration", () => {
   it("formats seconds, minutes and hours", () => {
@@ -29,5 +29,22 @@ describe("timeAgo", () => {
     expect(timeAgo("2026-11-11T12:00:00Z", now)).toBe("2 days ago");
     expect(timeAgo("2026-11-20T12:00:00Z", now)).toBe("in 7 days");
     expect(timeAgo(null, now)).toBe("—");
+  });
+});
+
+describe("estimateRemaining", () => {
+  const started = "2026-11-22T10:00:00Z";
+  const after = (seconds: number) => new Date(Date.parse(started) + seconds * 1000);
+
+  it("estimates from real progress and says so plainly", () => {
+    expect(estimateRemaining(started, 50, after(600))).toBe("about 10 min left");
+    expect(estimateRemaining(started, 50, after(20))).toBe("less than a minute left");
+  });
+
+  it("does not guess at the start, at the end, or while the worker is finishing up", () => {
+    expect(estimateRemaining(started, 2, after(600))).toBeNull();
+    expect(estimateRemaining(started, 100, after(600))).toBeNull();
+    expect(estimateRemaining(started, 99, after(600))).toBe("finishing up");
+    expect(estimateRemaining(null, 50, after(600))).toBeNull();
   });
 });

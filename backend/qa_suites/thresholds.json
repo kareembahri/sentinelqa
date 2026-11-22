@@ -1,0 +1,14 @@
+{
+  "_comment": "Limits for SentinelQA's browser checks. 'warn' is reported in the test's measurements; going over 'fail' fails the test.",
+  "performance": {
+    "largest_contentful_paint_ms": {"warn": 2500, "fail": 4000},
+    "cumulative_layout_shift": {"warn": 0.1, "fail": 0.25},
+    "page_weight_kb": {"warn": 2000, "fail": 5000},
+    "load_ms": {"warn": 3000, "fail": 8000}
+  },
+  "simulated_phone": {"latency_ms": 150, "download_kbps": 1600, "upload_kbps": 750, "cpu_slowdown": 4},
+  "contrast": {"normal_text": 4.5, "large_text": 3.0},
+  "pages_per_check": 10,
+  "performance_pages": 3,
+  "rate_limit_attempts": 10
+}

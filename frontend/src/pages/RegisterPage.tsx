@@ -5,7 +5,7 @@ import { ApiError, apiRequest } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { AuthLayout } from "../components/AuthLayout";
 import { PasswordInput } from "../components/PasswordInput";
-import { buttonClass, inputClass, labelClass } from "../components/ui";
+import { brandButtonClass as buttonClass, brandInputClass as inputClass, brandLabelClass as labelClass } from "../components/ui";
 import { MIN_PASSWORD } from "./SettingsPage";
 
 /**

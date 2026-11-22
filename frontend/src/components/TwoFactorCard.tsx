@@ -24,12 +24,12 @@ function QrCode({ text }: { text: string }) {
       cancelled = true;
     };
   }, [text]);
-  if (!svg) return <div className="h-44 w-44 animate-pulse rounded-xl bg-slate-200/70" aria-hidden />;
+  if (!svg) return <div className="h-44 w-44 animate-pulse rounded-md bg-slate-200/70" aria-hidden />;
   return (
     <img
       src={`data:image/svg+xml;utf8,${encodeURIComponent(svg)}`}
       alt="QR code to scan with your authenticator app"
-      className="h-44 w-44 rounded-xl bg-white p-2 ring-1 ring-slate-200"
+      className="h-44 w-44 rounded-md bg-white p-2 ring-1 ring-slate-200"
     />
   );
 }
@@ -38,13 +38,13 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
   return (
     <div role="status" className="space-y-4">
       <p className="text-sm font-medium text-emerald-700">Two-factor login is on.</p>
-      <div className="rounded-xl border border-amber-300/70 bg-amber-50 p-4">
+      <div className="rounded-md border border-amber-300/70 bg-amber-50 p-4">
         <p className="text-sm font-medium text-amber-900">Save these recovery codes now</p>
         <p className="mt-1 text-xs text-amber-800">
           Each one works once if you lose your phone. They will not be shown again. Keep them somewhere safe, not on this computer only.
         </p>
         <ul className="mt-3 grid grid-cols-2 gap-2 font-mono text-sm text-slate-900 sm:grid-cols-5" aria-label="Recovery codes">
-          {codes.map((code) => <li key={code} className="rounded-md bg-surface px-2 py-1 text-center ring-1 ring-slate-200">{code}</li>)}
+          {codes.map((code) => <li key={code} className="rounded-md bg-panel px-2 py-1 text-center ring-1 ring-slate-200">{code}</li>)}
         </ul>
       </div>
       <button type="button" onClick={onDone} className={buttonClass}>I have saved them</button>
@@ -123,7 +123,7 @@ export function TwoFactorCard({ user }: { user: User }) {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="tf-password" className={labelClass}>Password</label>
-              <PasswordInput id="tf-password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+              <PasswordInput tone="dashboard" id="tf-password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
             <div>
               <label htmlFor="tf-off-code" className={labelClass}>Code from the app (or a recovery code)</label>
@@ -144,7 +144,7 @@ export function TwoFactorCard({ user }: { user: User }) {
             <QrCode text={setup.otpauth_uri} />
             <div className="min-w-0">
               <p className="text-xs text-slate-500">Key (if you cannot scan)</p>
-              <code className="mt-1 block break-all rounded-lg bg-slate-100 px-3 py-2 font-mono text-sm text-slate-900">{setup.secret}</code>
+              <code className="mt-1 block break-all rounded-md bg-slate-100 px-3 py-2 font-mono text-sm text-slate-900">{setup.secret}</code>
             </div>
           </div>
           <div className="max-w-xs">

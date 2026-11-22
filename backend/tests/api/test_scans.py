@@ -36,7 +36,7 @@ def test_tester_queues_a_crawl_and_a_job_is_created(
     assert body["status"] == "queued"
     assert body["type"] == "crawl"
     assert body["progress_pct"] == 0
-    assert body["config"]["max_pages"] == 50  # defaults were applied
+    assert body["config"]["max_pages"] == 150  # defaults were applied
     assert "logout" in body["config"]["exclude_patterns"]
 
     job = db_session.scalars(select(Job)).one()

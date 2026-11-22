@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 SAFE_ARTIFACT_NAME = re.compile(r"^[A-Za-z0-9_.-]{1,200}\.png$")
+SAFE_VIDEO_NAME = re.compile(r"^[A-Za-z0-9_.-]{1,200}\.webm$")
 VALID_KINDS = frozenset({"positive", "negative", "boundary", "edge"})
 MAX_MESSAGE_CHARS = 5000
 MAX_DIAGNOSTICS_CHARS = 20000
@@ -31,6 +32,7 @@ class ParsedCase:
     duration_ms: int
     failure_message: str | None = None
     screenshot: str | None = None  # file name inside the scan's artifacts folder
+    video: str | None = None  # .webm recording of a failed test, same folder
     diagnostics: dict[str, Any] = field(default_factory=dict)
 
 
@@ -78,6 +80,10 @@ def parse_junit(path: Path) -> list[ParsedCase]:
         if screenshot and not SAFE_ARTIFACT_NAME.match(screenshot):
             screenshot = None  # never trust a path coming out of a test run
 
+        video = props.get("video")
+        if video and not SAFE_VIDEO_NAME.match(video):
+            video = None
+
         diagnostics: dict[str, Any] = {}
         raw = props.get("diagnostics", "")
         if raw and len(raw) <= MAX_DIAGNOSTICS_CHARS:
@@ -104,6 +110,7 @@ def parse_junit(path: Path) -> list[ParsedCase]:
                 duration_ms=int(seconds * 1000),
                 failure_message=message,
                 screenshot=screenshot,
+                video=video,
                 diagnostics=diagnostics,
             )
         )

@@ -223,6 +223,9 @@ class Scan(Base):
     error_message: Mapped[str | None] = mapped_column(String(1000))
     # Human-readable remarks about how the scan ran, e.g. "Stopped at the page limit".
     notes: Mapped[list[str] | None] = mapped_column(JSONType, default=list)
+    # What the worker is doing right now, and a time-stamped log of every step (newest last).
+    current_step: Mapped[str | None] = mapped_column(String(300))
+    activity: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONType, default=list)
     queued_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -307,6 +310,8 @@ class TestResult(Base):
     duration_ms: Mapped[int | None] = mapped_column(Integer)
     failure_message: Mapped[str | None] = mapped_column(Text)
     screenshot_path: Mapped[str | None] = mapped_column(String(500))
+    # A short video of the browser, kept only when the test failed.
+    video_path: Mapped[str | None] = mapped_column(String(500))
     trace_path: Mapped[str | None] = mapped_column(String(500))
     diagnostics: Mapped[dict[str, Any]] = mapped_column(JSONType, default=dict)
 

@@ -33,6 +33,7 @@ from urllib.parse import urljoin
 from worker.scanner.fetcher import Fetcher, FetchError, FetchResponse
 from worker.scanner.html import decode_body, parse_html
 from worker.scanner.scope import Scope
+from worker.scanner.tech import detect
 
 # Link result values (identical to app.models.LinkResult).
 OK = "ok"
@@ -47,6 +48,7 @@ LONG_REDIRECT_CHAIN = 3
 PAGE_TAGS = frozenset({"a", "area", "iframe"})  # links that lead to other pages
 MAX_LINK_ROWS = 5000
 MAX_DISCOVERED_FROM_ROBOTS = 200
+MAX_CRAWL_DELAY_MS = 10_000  # a site asking for more than 10 s between requests is crawled at 10 s
 SITEMAP_LOC = re.compile(r"<loc>\s*([^<\s]+)\s*</loc>", re.IGNORECASE)
 
 
@@ -131,12 +133,14 @@ class Crawler:
         self._requests = 0
         self._outcomes: dict[str, FetchOutcome] = {}
         self._deadline = 0.0
+        self._crawl_delay_ms = 0  # from robots.txt "Crawl-delay", if the site asks for one
 
     # ------------------------------------------------------------ requests
 
     def _request(self, url: str, *, read_body: bool) -> FetchResponse:
-        if self._requests and self._limits.delay_ms:
-            self._sleep(self._limits.delay_ms / 1000)
+        delay_ms = max(self._limits.delay_ms, self._crawl_delay_ms)
+        if self._requests and delay_ms:
+            self._sleep(delay_ms / 1000)
         self._before_request()  # may raise: the target no longer passes the guard
         self._requests += 1
         return self._fetcher.fetch(url, read_body=read_body)
@@ -195,10 +199,26 @@ class Crawler:
 
         found: list[str] = []
         sitemaps: list[str] = []
+        agents: list[str] = []
+        previous_key = ""
         for line in decode_body(response.body, response.content_type).splitlines()[:1000]:
             key, _, value = line.partition(":")
             key = key.strip().lower()
             value = value.split("#", 1)[0].strip()
+            if key == "user-agent":
+                # Consecutive User-agent lines share the rules that follow them.
+                agents = [*agents, value.lower()] if previous_key == "user-agent" else [value.lower()]
+            previous_key = key or previous_key
+            if key == "user-agent":
+                continue
+            if key == "crawl-delay" and ("*" in agents or any("sentinelqa" in agent for agent in agents)):
+                try:
+                    asked = int(float(value) * 1000)
+                except (ValueError, OverflowError):  # "nan", "inf" or garbage from a badly written robots.txt
+                    asked = 0
+                if asked > self._crawl_delay_ms:
+                    self._crawl_delay_ms = min(asked, MAX_CRAWL_DELAY_MS)
+                    notes.append(f"robots.txt asks for {value} s between requests; using {self._crawl_delay_ms / 1000:g} s")
             if key in ("allow", "disallow") and value.startswith("/") and not any(c in value for c in "*$"):
                 found.append(self._scope.origin + value)
             elif key == "sitemap" and value:
@@ -291,6 +311,13 @@ class Crawler:
                 title = analysis.title
                 issues = analysis.a11y_issues
                 meta.update(analysis.meta)
+                if analysis.forms:
+                    meta["forms"] = analysis.forms
+                technologies = detect(response, decode_body(response.body, response.content_type))
+                if technologies:
+                    meta["technologies"] = technologies
+                if fetched.redirect_chain:
+                    meta["redirects"] = len(fetched.redirect_chain)
                 if analysis.lang:
                     meta["lang"] = analysis.lang
                 base = urljoin(fetched.final_url, analysis.base_href) if analysis.base_href else fetched.final_url

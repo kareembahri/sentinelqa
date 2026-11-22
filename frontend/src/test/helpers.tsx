@@ -42,6 +42,7 @@ export function fakeApi(routes: Record<string, Reply>) {
       "GET /stats/scores": [],
       "GET /stats/activity": [],
       "GET /schedules": [],
+      "GET /findings?limit=6": [],
     };
     if (!(key in routes) && call.path.startsWith("/ai/insights")) return json([]);
     if (!(key in routes) && call.path.startsWith("/stats/activity")) return json([]);

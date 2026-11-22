@@ -18,6 +18,7 @@ REPORT = """<?xml version="1.0" encoding="utf-8"?>
     <properties>
       <property name="kind" value="negative"/>
       <property name="screenshot" value="juice_shop_test_login.py__test_wrong_password_is_rejected.png"/>
+      <property name="video" value="juice_shop_test_login.py__test_wrong_password_is_rejected.webm"/>
       <property name="diagnostics" value='{"console_errors": ["boom"]}'/>
     </properties>
     <failure message="AssertionError: Locator expected to contain text">traceback here</failure>
@@ -33,6 +34,7 @@ REPORT = """<?xml version="1.0" encoding="utf-8"?>
     <properties>
       <property name="kind" value="critical"/>
       <property name="screenshot" value="../../etc/passwd"/>
+      <property name="video" value="../../escape.webm"/>
       <property name="diagnostics" value="not json"/>
     </properties>
   </testcase>
@@ -88,3 +90,9 @@ def test_missing_or_broken_report_raises(tmp_path: Path) -> None:
     broken.write_text("<testsuite><testcase")
     with pytest.raises(JUnitError):
         parse_junit(broken)
+
+
+def test_failure_video_is_kept_and_unsafe_names_are_dropped(cases) -> None:  # type: ignore[no-untyped-def]
+    by_name = {case.key.rsplit(".", 1)[-1]: case for case in cases}
+    assert by_name["test_wrong_password_is_rejected"].video == "juice_shop_test_login.py__test_wrong_password_is_rejected.webm"
+    assert by_name["test_tampered"].video is None

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 
-import { FINDING_STATUSES, SEVERITIES, type Finding } from "../api/types";
+import { FINDING_STATUSES, SEVERITIES, type Finding, type Severity } from "../api/types";
 import { useApi } from "../api/useApi";
 import {
   EmptyState,
@@ -19,6 +19,23 @@ import { scanOptionLabel } from "../lib/format";
 import { useScanPicker } from "../lib/useScanPicker";
 
 const LIMIT = 500;
+
+/** "A03:2021-Injection" becomes "A03 Injection". */
+function owaspShort(category: string): string {
+  const match = category.match(/^(A\d{2}):\d{4}-(.+)$/);
+  return match ? `${match[1]} ${match[2]}` : category;
+}
+
+/** Critical and high findings carry a red edge that breathes slowly, so they stand out in a long list. */
+function ThreatEdge({ severity }: { severity: Severity }) {
+  if (severity !== "critical" && severity !== "high") return null;
+  return (
+    <span
+      className={`absolute inset-y-0 left-0 w-1 bg-threat-500 motion-safe:animate-threat-pulse ${severity === "critical" ? "shadow-threat" : ""}`}
+      aria-hidden
+    />
+  );
+}
 
 export function FindingsPage() {
   const { params, setParam, scans, scanId, ready, targetNames } = useScanPicker("security");
@@ -46,11 +63,11 @@ export function FindingsPage() {
     <>
       <PageHeader title="Findings" subtitle="Security problems found by SentinelQA's checks and OWASP ZAP. Open one to see the evidence and record your verdict." />
 
-      <div className="mb-4 grid gap-3 rounded-lg border border-slate-200 bg-surface p-4 shadow-sm md:grid-cols-2 xl:grid-cols-5">
+      <div className="mb-4 grid gap-3 rounded-card border border-slate-200 bg-panel p-4 sm:p-5 md:grid-cols-2 xl:grid-cols-5">
         <div className="xl:col-span-2">
-          <label htmlFor="finding-scan" className="mb-1 block text-xs font-medium text-slate-600">Security scan</label>
+          <label htmlFor="finding-scan" className="mb-1 block text-xs font-medium text-slate-600">Assessment</label>
           <select id="finding-scan" value={scanId ?? "all"} onChange={(e) => setParam("scan", e.target.value)} className={`${selectClass} sm:w-full`}>
-            <option value="all">All security scans</option>
+            <option value="all">All assessments</option>
             {(scans.data ?? []).map((scan) => (
               <option key={scan.id} value={scan.id}>{scanOptionLabel(scan, targetNames.get(scan.target_id))}</option>
             ))}
@@ -103,35 +120,39 @@ export function FindingsPage() {
           <ul className="space-y-3 md:hidden" aria-label="Findings">
             {findings.data.map((finding) => (
               <li key={finding.id}>
-                <Link to={`/findings/${finding.id}`} className="block rounded-xl border border-slate-200 bg-surface p-4 shadow-sm transition-shadow hover:shadow-md">
+                <Link to={`/findings/${finding.id}`} className="relative block overflow-hidden rounded-card border border-slate-200 bg-panel p-4 pl-5 transition duration-150 hover:border-slate-400 active:scale-[0.99]">
+                  <ThreatEdge severity={finding.severity} />
                   <div className="mb-1 flex items-center justify-between gap-3">
                     <SeverityBadge severity={finding.severity} />
                     <FindingStatusBadge status={finding.status} />
                   </div>
                   <p className="font-medium text-slate-900">{finding.title}</p>
                   {finding.url && <p className="truncate font-mono text-xs text-slate-500">{finding.url}</p>}
-                  <p className="mt-1 text-xs text-slate-500">
-                    {finding.source === "zap" ? "OWASP ZAP" : "SentinelQA"}{finding.cwe ? ` · ${finding.cwe}` : ""}
+                  <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
+                    <span>{finding.source === "zap" ? "OWASP ZAP" : "SentinelQA"}</span>
+                    {finding.cwe && <span className="font-mono">{finding.cwe}</span>}
+                    {finding.owasp_category && <span>{owaspShort(finding.owasp_category)}</span>}
                   </p>
                 </Link>
               </li>
             ))}
           </ul>
-          <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-surface shadow-sm md:block">
+          <div className="hidden overflow-x-auto rounded-card border border-slate-200 bg-panel md:block">
             <table className="min-w-full divide-y divide-slate-200 text-sm">
-              <thead className="bg-slate-50/70 text-left text-xs font-medium text-slate-500">
+              <thead className="bg-slate-100/50 text-left text-xs font-medium text-slate-500">
                 <tr>
                   <th scope="col" className="px-4 py-3">Severity</th>
                   <th scope="col" className="px-4 py-3">Finding</th>
                   <th scope="col" className="px-4 py-3">Status</th>
                   <th scope="col" className="px-4 py-3">Found by</th>
                   <th scope="col" className="px-4 py-3">CWE</th>
+                  <th scope="col" className="px-4 py-3">OWASP Top 10</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {findings.data.map((finding) => (
                   <tr key={finding.id} className="transition-colors hover:bg-slate-100/60">
-                    <td className="whitespace-nowrap px-4 py-3"><SeverityBadge severity={finding.severity} /></td>
+                    <td className="relative whitespace-nowrap py-3 pl-5 pr-4"><ThreatEdge severity={finding.severity} /><SeverityBadge severity={finding.severity} /></td>
                     <td className="max-w-md px-4 py-3">
                       <Link to={`/findings/${finding.id}`} className="font-medium text-slate-900 hover:underline">{finding.title}</Link>
                       {finding.url && <span className="block truncate font-mono text-xs text-slate-500" title={finding.url}>{finding.url}</span>}
@@ -139,6 +160,7 @@ export function FindingsPage() {
                     <td className="px-4 py-3"><FindingStatusBadge status={finding.status} /></td>
                     <td className="whitespace-nowrap px-4 py-3 text-slate-600">{finding.source === "zap" ? "OWASP ZAP" : "SentinelQA"}</td>
                     <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600">{finding.cwe ?? "—"}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-600" title={finding.owasp_category ?? undefined}>{finding.owasp_category ? owaspShort(finding.owasp_category) : "—"}</td>
                   </tr>
                 ))}
               </tbody>

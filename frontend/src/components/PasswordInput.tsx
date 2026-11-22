@@ -1,18 +1,21 @@
 import { useState, type InputHTMLAttributes } from "react";
 
-import { inputClass } from "./ui";
+import { brandInputClass, inputClass } from "./ui";
 
-type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "className">;
+type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "className"> & {
+  /** "brand": the login pages' original look. "dashboard": the dashboard look. */
+  tone?: "brand" | "dashboard";
+};
 
 /**
  * A password field with an eye button, so people can check what they typed before
  * sending it. It starts hidden, and the button never submits the form.
  */
-export function PasswordInput(props: Props) {
+export function PasswordInput({ tone = "brand", ...props }: Props) {
   const [visible, setVisible] = useState(false);
   return (
     <div className="relative">
-      <input {...props} type={visible ? "text" : "password"} className={`${inputClass} pr-11`} />
+      <input {...props} type={visible ? "text" : "password"} className={`${tone === "brand" ? brandInputClass : inputClass} pr-11`} />
       <button
         type="button"
         onClick={() => setVisible((shown) => !shown)}

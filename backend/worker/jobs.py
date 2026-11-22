@@ -53,11 +53,13 @@ from worker.scanner.fetcher import Fetcher, FetchError
 from worker.scanner.scope import Scope
 from worker.security.active import ActiveScanPlan, ZapApi, ZapUnavailable, run_active_scan
 from worker.security.checks import FindingDraft, PassiveChecks, classify
+from worker.security.tls import inspect_tls
 from worker.security.zap_alerts import normalize_alerts
 
 logger = logging.getLogger("sentinelqa.worker")
 
 STALE_AFTER = timedelta(minutes=5)
+MAX_ACTIVITY = 300  # lines kept in a scan's live log
 INTERNAL_ERROR = "Internal error during the scan. The worker log contains the details."
 WORKER_STOPPED = "The worker was stopped before the scan finished."
 
@@ -193,12 +195,33 @@ def recover_stale_jobs(db: Session, stale_after: timedelta = STALE_AFTER) -> int
     return len(stale)
 
 
+def _log(db: Session, scan: Scan, job: Job, text: str, *, percent: int | None = None) -> None:
+    """Record what the worker is doing right now: the scan page shows it live, line by line."""
+    entries = list(scan.activity or [])
+    entries.append({"at": _now().isoformat(), "text": text[:300]})
+    scan.activity = entries[-MAX_ACTIVITY:]
+    scan.current_step = text[:300]
+    if percent is not None and percent > scan.progress_pct:
+        scan.progress_pct = min(percent, 99)  # 100 only when the work is really done
+    job.heartbeat_at = _now()
+    db.commit()
+
+
+def _finish_log(scan: Scan, text: str) -> None:
+    """The last log line, written in the same commit that completes or ends the scan."""
+    entries = list(scan.activity or [])
+    entries.append({"at": _now().isoformat(), "text": text[:300]})
+    scan.activity = entries[-MAX_ACTIVITY:]
+    scan.current_step = None
+
+
 def _fail(db: Session, scan: Scan, job: Job, message: str) -> None:
     db.rollback()
     db.refresh(scan)
     if scan.status != ScanStatus.CANCELLED:
         scan.status = ScanStatus.FAILED
         scan.error_message = message[:1000]
+    _finish_log(scan, f"Stopped: {message}" if scan.status == ScanStatus.FAILED else "Cancelled")
     scan.finished_at = _now()
     job.state = JobState.FAILED
     db.commit()
@@ -245,6 +268,7 @@ def run_scan_job(
     scan.started_at = _now()
     scan.progress_pct = 0
     db.commit()
+    _log(db, scan, job, f"Worker picked up the scan of {target.base_url}")
     logger.info("Scan %s (%s) started for %s", scan.id, scan.type.value, target.base_url)
 
     if scan.type == ScanType.QA:
@@ -278,11 +302,18 @@ def run_scan_job(
 
     def on_page(record: PageRecord) -> None:
         _store_page(db, scan.id, record)
-        job.heartbeat_at = _now()
-        db.commit()
+        status = record.status_code if record.status_code is not None else "no answer"
+        timing = f", {record.response_ms} ms" if record.response_ms is not None else ""
+        _log(db, scan, job, f"Page {status}: {record.url}{timing}")
+
+    link_phase_logged = False
 
     def on_progress(percent: int) -> None:
-        if percent > scan.progress_pct:
+        nonlocal link_phase_logged
+        if percent >= 70 and not link_phase_logged:
+            link_phase_logged = True
+            _log(db, scan, job, "All pages read; now checking every link found on them", percent=percent)
+        elif percent > scan.progress_pct:
             scan.progress_pct = percent
             job.heartbeat_at = _now()
             db.commit()
@@ -301,6 +332,7 @@ def run_scan_job(
     if clock is not None:
         extra["clock"] = clock
 
+    _log(db, scan, job, f"Surface Reconnaissance: up to {options.max_pages} pages, {options.max_depth} clicks deep")
     fetcher = fetcher_factory(options.timeout_s)
     try:
         crawler = Crawler(
@@ -352,6 +384,9 @@ def run_scan_job(
     if scan.status != ScanStatus.CANCELLED:
         scan.status = ScanStatus.COMPLETED
         scan.progress_pct = 100
+        _finish_log(scan, f"Completed: {result.pages} pages and {len(result.links)} links checked, {result.requests} requests")
+    else:
+        _finish_log(scan, f"Cancelled after {result.pages} pages")
     job.state = JobState.DONE
     db.commit()
     logger.info("Scan %s finished: %s, %d pages, %d links", scan.id, scan.status.value, result.pages, len(result.links))
@@ -385,6 +420,7 @@ def _store_test_result(db: Session, scan: Scan, case: ParsedCase) -> None:
             duration_ms=case.duration_ms,
             failure_message=case.failure_message,
             screenshot_path=f"{scan.id}/{case.screenshot}" if case.screenshot else None,
+            video_path=f"{scan.id}/{case.video}" if case.video else None,
             diagnostics=case.diagnostics,
         )
     )
@@ -412,9 +448,7 @@ def _run_qa(
         _fail(db, scan, job, f"The '{options.profile}' profile creates accounts and is only allowed on lab targets.")
         return
 
-    scan.progress_pct = 10
-    job.heartbeat_at = _now()
-    db.commit()
+    _log(db, scan, job, f"Functional Assurance: starting Chrome with the '{options.profile}' test suite", percent=10)
 
     def tick() -> bool:
         job.heartbeat_at = _now()
@@ -456,6 +490,11 @@ def _run_qa(
 
     for case in result.cases:
         _store_test_result(db, scan, case)
+    for case in result.cases[:MAX_ACTIVITY // 2]:
+        mark = {"passed": "PASS", "failed": "FAIL", "skipped": "SKIP", "error": "ERROR"}.get(case.outcome, case.outcome.upper())
+        entries = list(scan.activity or [])
+        entries.append({"at": _now().isoformat(), "text": f"{mark} {case.description[:200]}"})
+        scan.activity = entries[-MAX_ACTIVITY:]
 
     counts = {outcome: sum(1 for case in result.cases if case.outcome == outcome)
               for outcome in ("passed", "failed", "skipped", "error")}
@@ -470,6 +509,7 @@ def _run_qa(
     scan.status = ScanStatus.COMPLETED
     scan.progress_pct = 100
     scan.finished_at = _now()
+    _finish_log(scan, f"Completed: {notes[0]}")
     job.state = JobState.DONE
     db.commit()
     logger.info("QA scan %s finished: %s", scan.id, notes[0])
@@ -478,6 +518,7 @@ def _run_qa(
 # ---------------------------------------------------------------- security (Module C)
 
 SEVERITY_ORDER = ("critical", "high", "medium", "low", "info")
+PASSIVE_STEPS = 16  # about how many steps one passive run reports (used for the progress bar)
 
 
 def _store_finding(db: Session, scan: Scan, draft: FindingDraft, status: str, source: str) -> None:
@@ -536,14 +577,32 @@ def _run_security(
     scope = Scope.from_base_url(target.base_url)
     fetcher = fetcher_factory(options.timeout_s)
     requests = 0
+    extra_urls = _seed_urls(db, target, scope, limit=30)
+    passive_end = 95 if not options.active else 30
+
+    def stepper(run_label: str, start: int, end: int) -> Callable[[str], None]:
+        count = 0
+
+        def on_step(text: str) -> None:
+            nonlocal count
+            count += 1
+            _log(db, scan, job, f"{run_label}: {text}", percent=start + (end - start) * min(count, PASSIVE_STEPS) // PASSIVE_STEPS)
+
+        return on_step
+
+    def checks(run_label: str, start: int, end: int) -> PassiveChecks:
+        return PassiveChecks(
+            fetcher, scope, before_request=guard, extra_urls=extra_urls,
+            tls_inspector=lambda host, port: inspect_tls(host, port, timeout_s=options.timeout_s),
+            on_step=stepper(run_label, start, end),
+        )
+
+    _log(db, scan, job, "Vulnerability Assessment: passive checks run twice; only findings seen both times are confirmed")
     try:
-        first_run = PassiveChecks(fetcher, scope, before_request=guard)
+        first_run = checks("Run 1", 2, passive_end // 2)
         first = first_run.run()
-        scan.progress_pct = 30
-        job.heartbeat_at = _now()
-        db.commit()
         # A second, independent run: only findings that reproduce are marked "confirmed".
-        second_run = PassiveChecks(fetcher, scope, before_request=guard)
+        second_run = checks("Run 2 (confirmation)", passive_end // 2, passive_end)
         second = second_run.run()
         requests = first_run.requests + second_run.requests
     except TargetValidationError as exc:
@@ -575,7 +634,9 @@ def _run_security(
     results = classify(first, second)
     for draft, status in results:
         _store_finding(db, scan, draft, status, source="sentinelqa")
-    passive_note = f"Passive checks: {requests} ordinary GET requests, no attack payloads"
+    confirmed = sum(1 for _, status in results if status == "confirmed")
+    _log(db, scan, job, f"Passive checks done: {len(results)} findings, {confirmed} confirmed by the second run")
+    passive_note = f"Passive checks: {requests} ordinary requests (GET, plus one OPTIONS and one TRACE), no attack payloads"
 
     if not options.active:
         scan.notes = [*_finding_notes(results), passive_note.replace("Passive checks:", "Passive checks only:")]
@@ -606,6 +667,7 @@ def _complete(db: Session, scan: Scan, job: Job) -> None:
     scan.status = ScanStatus.COMPLETED
     scan.progress_pct = 100
     scan.finished_at = _now()
+    _finish_log(scan, f"Completed: {(scan.notes or ['done'])[0]}")
     job.state = JobState.DONE
     db.commit()
     logger.info("Security scan %s finished: %s", scan.id, (scan.notes or [""])[0])
@@ -673,6 +735,7 @@ def _run_zap_stage(
     if clock is not None:
         extra["clock"] = clock
 
+    _log(db, scan, job, f"OWASP ZAP: spider ({options.zap_spider_minutes} min), then active attack scan (up to {options.zap_active_scan_minutes} min)")
     zap = zap_factory(settings)
     try:
         validate_target(target.base_url, settings, is_lab=target.is_lab)  # re-check right before attacking

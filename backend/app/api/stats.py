@@ -144,8 +144,8 @@ def scores(_: ViewerUser, db: DbSession) -> list[TargetScore]:
     return results
 
 
-SCAN_LABELS = {ScanType.CRAWL: "Website crawl", ScanType.QA: "Browser QA tests", ScanType.SECURITY: "Security scan",
-               ScanType.FULL: "Full scan"}
+SCAN_LABELS = {ScanType.CRAWL: "Surface Reconnaissance", ScanType.QA: "Functional Assurance",
+               ScanType.SECURITY: "Vulnerability Assessment", ScanType.FULL: "Full Assessment"}
 
 
 @router.get("/activity", response_model=list[ActivityEvent])
