@@ -53,6 +53,7 @@ from worker.scanner.fetcher import Fetcher, FetchError
 from worker.scanner.scope import Scope
 from worker.security.active import ActiveScanPlan, ZapApi, ZapUnavailable, run_active_scan
 from worker.security.checks import FindingDraft, PassiveChecks, classify
+from worker.security.drafts import clean_draft
 from worker.security.tls import inspect_tls
 from worker.security.zap_alerts import normalize_alerts
 
@@ -522,6 +523,7 @@ PASSIVE_STEPS = 16  # about how many steps one passive run reports (used for the
 
 
 def _store_finding(db: Session, scan: Scan, draft: FindingDraft, status: str, source: str) -> None:
+    draft = clean_draft(draft)  # ZAP output can contain NUL characters that PostgreSQL rejects
     db.add(
         Finding(
             scan_id=scan.id,

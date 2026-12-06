@@ -2,7 +2,7 @@
 
 import re
 import shlex
-from dataclasses import dataclass
+from dataclasses import dataclass, fields, replace
 from typing import Any
 
 A01 = "A01:2021-Broken Access Control"
@@ -43,4 +43,17 @@ def _curl(url: str, extra: str = "") -> str:
     return f"curl -s -D - -o /dev/null {extra}{shlex.quote(url)}".replace("  ", " ")
 
 
+def _strip_nul(value: Any) -> Any:
+    """PostgreSQL cannot store the NUL character. Remove it from every text value, however deep."""
+    if isinstance(value, str):
+        return value.replace("\x00", "")
+    if isinstance(value, dict):
+        return {_strip_nul(key): _strip_nul(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_strip_nul(item) for item in value]
+    return value
 
+
+def clean_draft(draft: FindingDraft) -> FindingDraft:
+    """A copy of the finding that is safe to store in PostgreSQL."""
+    return replace(draft, **{field.name: _strip_nul(getattr(draft, field.name)) for field in fields(draft)})

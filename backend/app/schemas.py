@@ -211,7 +211,7 @@ class SecurityOptions(StrictModel):
     )
     timeout_s: int = Field(10, ge=1, le=30, description="Timeout for a single request")
     zap_spider_minutes: int = Field(3, ge=1, le=15, description="Time limit for ZAP's spider")
-    zap_active_scan_minutes: int = Field(10, ge=1, le=60, description="Time limit for ZAP's active scan")
+    zap_active_scan_minutes: int = Field(15, ge=1, le=60, description="Time limit for ZAP's active scan")
     zap_ajax_spider: bool = Field(
         False,
         description="Also run ZAP's AJAX spider (a real browser inside ZAP) to find pages built by JavaScript. Slower.",
