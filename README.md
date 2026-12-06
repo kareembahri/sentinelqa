@@ -47,19 +47,19 @@ The dashboard also has a dark mode, phone layouts, a live activity feed, and a s
 ## Real results on OWASP Juice Shop
 
 [OWASP Juice Shop](https://owasp.org/www-project-juice-shop/) is a deliberately vulnerable shop,
-bundled as the lab target. On it, SentinelQA:
+bundled as the lab target. The latest run (6 Dec 2026) on it, SentinelQA:
 
-- ran **46 browser tests**: 45 passed, and 1 found a real robustness problem: the start page
-  throws JavaScript errors when its third-party scripts (cookie banner, jQuery from a CDN) cannot load;
-- found **33 security findings**: 10 from its own passive checks (8 of them confirmed
-  automatically because the same check gave the same result twice, such as missing security
-  headers) and 23 grouped from **751 OWASP ZAP alerts**, including a high-severity
-  **SQL injection** in the product search (`/rest/products/search?q=`);
-- that SQL injection was then **verified by hand** (`q=qwert')) OR 1=1--` returned every product,
-  including deleted ones) and marked *confirmed*, with the note in the audit log.
+- ran **25 browser tests** (Functional Assurance): **15 passed, 10 failed**. The failures are
+  accessibility problems (low-contrast text, keyboard focus that is not visible, 12 serious
+  axe-core issues on 6 pages), JavaScript errors on the start and About pages when third-party
+  scripts cannot load, and a slow load on a simulated mid-range phone (about 9 s);
+- ran a security scan (passive checks plus an OWASP ZAP active scan with the AJAX spider):
+  **39 findings**: 1 high, 11 medium, 8 low, 19 informational. 10 are confirmed (the same check gave
+  the same result twice), 10 are suspected, and ZAP's 588 alerts were grouped into 25 findings.
+  The high finding is still *suspected* and has not yet been verified by hand.
 
-Sample reports generated from these scans: [samples/reports/](samples/reports/)
-([PDF](samples/reports/sample-report.pdf) · [HTML](samples/reports/sample-report.html) · [JSON](samples/reports/sample-report.json)).
+Sample reports from the earlier runs are in [samples/reports/](samples/reports/). They will be
+replaced with the 6 Dec 2026 exports.
 
 ## Architecture
 
