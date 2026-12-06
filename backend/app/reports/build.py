@@ -215,7 +215,7 @@ def build_report(db: Session, target: Target, scans: list[Scan], user: User) -> 
         latest_ai.setdefault(insight.scan_id, insight)
 
     return Report(
-        title=f"Website quality & security report: {target.name}",
+        title=f"SentinelQA report: {target.name}",
         generated_at=datetime.now(UTC),
         # The person's name, never their email: reports are shared outside SentinelQA.
         generated_by=user.display_name or "a SentinelQA user",
