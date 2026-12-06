@@ -1,6 +1,6 @@
 """Remove values that could be secrets (cookies, tokens, passwords) from stored evidence.
 
-Used before evidence leaves SentinelQA: in AI prompts (Phase 7) and in reports (Phase 8),
+Used before evidence leaves SentinelQA: in AI prompts and in reports,
 which are often shared with other people. Names are kept, so readers still see what
 kind of value was there.
 """

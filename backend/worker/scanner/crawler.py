@@ -1,16 +1,16 @@
-"""Website crawler and link checker (Module A).
+"""Website crawler and link checker (Surface Reconnaissance).
 
 How a crawl works:
 
-Phase 1, pages (progress 0-70%)
+Stage 1, pages (progress 0-70%)
     Start at the target's base URL (plus paths listed in robots.txt), fetch
     each page, record status, response time, title, metadata and
     accessibility indicators, and collect every link on it. In-scope page
     links are queued breadth-first until max_depth / max_pages is reached.
 
-Phase 2, links (progress 70-100%)
+Stage 2, links (progress 70-100%)
     Check each unique link target once. Out-of-scope and excluded links are
-    recorded but NEVER requested. Results are reused from Phase 1 when the
+    recorded but NEVER requested. Results are reused from stage 1 when the
     page was already fetched.
 
 Safety properties:

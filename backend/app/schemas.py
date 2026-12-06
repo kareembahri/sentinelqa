@@ -461,7 +461,7 @@ class OverviewOut(BaseModel):
     recent_scans: list[ScanOut]
 
 
-# ---------------------------------------------------------------- AI insights (Phase 7)
+# ---------------------------------------------------------------- AI insights
 
 
 class AiStatus(BaseModel):

@@ -3,7 +3,7 @@
 Uses Python's built-in, lenient HTML parser (no extra dependency). It reads the
 HTML exactly as the server sent it. Pages that build their content with
 JavaScript (single-page apps such as Juice Shop) show only their initial HTML
-here; Phase 4 adds a real browser for the rendered page.
+here; rendering the page in a real browser is done by the QA suites.
 
 The accessibility checks are *indicators* of common WCAG problems found in
 markup. They are not a full accessibility audit: contrast, keyboard use and

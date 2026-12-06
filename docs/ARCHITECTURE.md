@@ -43,9 +43,9 @@ flowchart LR
 
     subgraph Worker["Worker container"]
         Q["Job runner<br/>(polls jobs table)"]
-        SCAN["Module A<br/>Crawler / link checker"]
-        QA["Module B<br/>Pytest + Playwright"]
-        SEC["Module C<br/>Passive checks + ZAP client"]
+        SCAN["Surface Reconnaissance<br/>Crawler / link checker"]
+        QA["Functional Assurance<br/>Pytest + Playwright"]
+        SEC["Vulnerability Assessment<br/>Passive checks + ZAP client"]
         REP["Module E<br/>Report builder"]
         AI["Module D<br/>LLM client (optional)"]
     end
@@ -356,9 +356,9 @@ sentinelqa/
 │   │   ├── redaction.py, audit.py, cli.py
 │   ├── worker/                    # runs the scans
 │   │   ├── runner.py, jobs.py     # job loop; crawl, QA and security scan logic
-│   │   ├── scanner/               # Module A: crawler, link checker, HTML analysis, scope
-│   │   ├── qa/                    # Module B: launches pytest, parses JUnit XML
-│   │   └── security/              # Module C: passive checks, ZAP client, alert grouping
+│   │   ├── scanner/               # Surface Reconnaissance: crawler, link checker, HTML analysis, scope
+│   │   ├── qa/                    # Functional Assurance: launches pytest, parses JUnit XML
+│   │   └── security/              # Vulnerability Assessment: passive checks, ZAP client, alert grouping
 │   ├── qa_suites/                 # Playwright + pytest suites run AGAINST a target website
 │   │   ├── generic/               # safe for any site: availability, responsive layouts
 │   │   └── juice_shop/            # lab only: login, registration, search, session, navigation

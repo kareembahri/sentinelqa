@@ -29,20 +29,20 @@ Each phase ends with something you can **run and see**. A phase is done only whe
 - [x] A `viewer` calling an admin endpoint gets 403; the attempt is in `audit_logs`.
 - [x] Registering target `http://169.254.169.254/` or any host not in the allowlist is rejected (tested).
 
-### Phase 3 — Scanner (Module A)
+### Phase 3 — Scanner (Surface Reconnaissance)
 - [x] A crawl of Juice Shop stays on the target origin (verified by a test with an external link).
 - [x] Max pages / depth / duration limits are enforced and reported.
 - [x] Every link has a result (`ok`, `broken`, `redirect_issue`, `out_of_scope`, `timeout`) and redirect chain.
 - [x] Pages store status, response time, title, meta tags, and accessibility issues (missing labels, missing `alt`, missing `lang`).
 - [x] Unit tests use a local test HTTP server, not the internet.
 
-### Phase 4 — QA automation (Module B)
+### Phase 4 — QA automation (Functional Assurance)
 - [x] Suites cover login, registration, forms, invalid/empty input, boundary values, navigation, search, session persistence, logout, responsive viewports.
 - [x] The worker launches Pytest without a shell, with a timeout, and stores results parsed from JUnit XML.
 - [x] A deliberately failing test produces a stored screenshot and diagnostics (URL, console errors, failed requests).
 - [x] A crash of the test process marks the scan `failed` with a reason — never `passed`.
 
-### Phase 5 — Security (Module C)
+### Phase 5 — Security (Vulnerability Assessment)
 - [x] ZAP runs in its own container with an API key; the platform refuses active scans on non-lab targets (tested).
 - [x] Passive checks: security headers, cookie flags, HTTPS/HSTS, server/version disclosure, directory listing, verbose errors.
 - [x] Every ZAP alert becomes `suspected` unless a deterministic re-check confirms it; evidence is stored.
@@ -56,7 +56,7 @@ Each phase ends with something you can **run and see**. A phase is done only whe
 - [x] Charts: risk distribution, pass rate, severity — computed from the API, empty-state when no data.
 - [x] Search and filtering on findings and scans; progress bar on running scans.
 - [x] Every button calls a real endpoint; loading and error states visible.
-- [ ] Responsive at 375px, 768px, 1440px (checked by Playwright e2e tests).
+- [ ] Responsive at 390px, 820px, 1440px (checked by Playwright e2e tests).
   *Status:* phone card layouts are built and were checked by hand on a phone-sized window; automatic browser tests of the dashboard itself are not written yet.
 
 ### Phase 7 — AI (optional)

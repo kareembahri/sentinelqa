@@ -1,7 +1,7 @@
 # SentinelQA local stack.
-# Phase 5: PostgreSQL + API + scan worker (crawler, browser tests, security checks)
+# PostgreSQL + API + scan worker (crawler, browser tests, security checks)
 # + OWASP ZAP (active scanner) + OWASP Juice Shop (lab target)
-# + the dashboard (Phase 6): http://localhost:5173
+# + the dashboard: http://localhost:5173
 #
 # All values come from the .env file next to this one (copy .env.example to .env).
 # The ":?" syntax makes Compose stop with an error if a required value is missing,
@@ -43,7 +43,7 @@ services:
     build: ./backend
     environment:
       <<: *backend-environment
-      # AI explanations (Phase 7). Empty = switched off. Only the API holds this key.
+      # AI explanations. Empty = switched off. Only the API holds this key.
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_MODEL: ${LLM_MODEL:-claude-sonnet-5-5}
     depends_on:

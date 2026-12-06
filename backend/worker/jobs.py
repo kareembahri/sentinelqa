@@ -392,7 +392,7 @@ def run_scan_job(
     logger.info("Scan %s finished: %s, %d pages, %d links", scan.id, scan.status.value, result.pages, len(result.links))
 
 
-# ---------------------------------------------------------------- QA (Module B)
+# ---------------------------------------------------------------- Functional Assurance
 
 
 def _store_test_result(db: Session, scan: Scan, case: ParsedCase) -> None:
@@ -515,7 +515,7 @@ def _run_qa(
     logger.info("QA scan %s finished: %s", scan.id, notes[0])
 
 
-# ---------------------------------------------------------------- security (Module C)
+# ---------------------------------------------------------------- Vulnerability Assessment
 
 SEVERITY_ORDER = ("critical", "high", "medium", "low", "info")
 PASSIVE_STEPS = 16  # about how many steps one passive run reports (used for the progress bar)

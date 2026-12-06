@@ -1,1 +1,1 @@
-"""Module B: runs the Playwright + Pytest QA suites against a target."""
+"""Functional Assurance: runs the Playwright + Pytest QA suites against a target."""

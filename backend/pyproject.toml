@@ -10,7 +10,7 @@ pythonpath = ["."]
 # No cache folder inside the mounted project directory.
 addopts = "-p no:cacheprovider -ra"
 
-# ---------------------------------------------------------------- code checks (Phase 9)
+# ---------------------------------------------------------------- code checks
 # Run all of them:  docker compose run --rm api sh scripts/check.sh
 
 [tool.ruff]

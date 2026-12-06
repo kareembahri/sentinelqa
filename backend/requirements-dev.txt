@@ -1,4 +1,4 @@
-# Tools used only for development and CI (Phase 9): style, types, security.
+# Tools used only for development and CI: style, types, security.
 ruff==0.11.8
 mypy==1.15.0
 bandit==1.8.3

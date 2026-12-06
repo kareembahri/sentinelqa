@@ -35,11 +35,11 @@ class Settings(BaseSettings):
     # Screenshots and logs from QA test runs (a Docker volume in docker-compose.yml).
     artifacts_dir: str = "/data/artifacts"
 
-    # OWASP ZAP daemon for active security scans (Phase 5B). Empty = active scans unavailable.
+    # OWASP ZAP daemon for active security scans. Empty = active scans unavailable.
     zap_url: str = ""
     zap_api_key: SecretStr = SecretStr("")
 
-    # AI explanations (Phase 7, optional). Empty key = AI switched off: the buttons are
+    # AI explanations (optional). Empty key = AI switched off: the buttons are
     # shown as "not switched on" and the endpoints answer 503. The key stays on the server.
     llm_api_key: SecretStr = SecretStr("")
     llm_model: str = "claude-sonnet-5-5"

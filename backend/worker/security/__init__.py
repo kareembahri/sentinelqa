@@ -1,1 +1,1 @@
-"""Module C: security assessment (SentinelQA's own checks and OWASP ZAP)."""
+"""Vulnerability Assessment: security checks (SentinelQA's own checks and OWASP ZAP)."""
