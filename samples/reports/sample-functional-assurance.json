@@ -1,0 +1,279 @@
+{
+  "schema_version": "1.0",
+  "title": "Website quality & security report: juice shop lab",
+  "generated_at": "2026-12-06T21:22:48.055204Z",
+  "generated_by": "Kareem Bahri",
+  "tool": "SentinelQA 0.1.0",
+  "target": {
+    "name": "juice shop lab",
+    "base_url": "http://juice-shop:3000/",
+    "is_lab": true
+  },
+  "scans": [
+    {
+      "id": "92c8091f-64de-44e6-a96c-380ef9cbb2d2",
+      "type": "qa",
+      "status": "completed",
+      "started_at": "2026-12-06T21:11:19.473756Z",
+      "finished_at": "2026-12-06T21:14:50.675455Z",
+      "settings": {
+        "profile": "generic",
+        "timeout_s": 15,
+        "max_duration_s": 900
+      },
+      "notes": [
+        "25 tests: 15 passed, 10 failed, 0 skipped, 0 errors",
+        "Profile: generic",
+        "Failed tests are findings about the target; screenshots are attached where available."
+      ]
+    }
+  ],
+  "summary": {
+    "findings_by_severity": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "info": 0
+    },
+    "findings_by_status": {
+      "confirmed": 0,
+      "suspected": 0,
+      "informational": 0,
+      "false_positive": 0
+    },
+    "tests_passed": 15,
+    "tests_total": 25,
+    "pass_rate": 0.6,
+    "pages_crawled": 0,
+    "problem_links": 0,
+    "highlights": [
+      "Functional Assurance: 15 of 25 browser tests passed (60%)."
+    ]
+  },
+  "findings": {
+    "confirmed": [],
+    "suspected": [],
+    "informational": [],
+    "false_positive": []
+  },
+  "tests": {
+    "total": 25,
+    "passed": 15,
+    "failed": 10,
+    "skipped": 0,
+    "error": 0,
+    "pass_rate": 0.6,
+    "results": [
+      {
+        "description": "The axe-core engine finds no serious or critical WCAG 2.2 AA problems on the site's pages.",
+        "module": "accessibility",
+        "kind": "positive",
+        "outcome": "failed",
+        "duration_ms": 24326,
+        "failure_message": "AssertionError: axe-core found 12 serious problem(s) on 6 page(s):\n  http://juice-shop:3000/: [serious] color-contrast - Elements must meet minimum color contrast ratio thresholds (1 element(s), e.g. mat-grid-tile:nth-child(4) > .mat-grid-tile-content > mat-card > .ribbon.ribbon-top-left.ng-star-inserted > span[translate=\"\"])\n  http://juice-shop:3000/#/login: [serious] aria-prohibited-attr - Elements must only use permitted ARIA attributes (1 element(s), e.g. #searchQuery)\n[+14 more lines; full report in element text]"
+      },
+      {
+        "description": "Using only the Tab key, focus moves through the page's controls, is always visible, and never gets stuck.",
+        "module": "accessibility",
+        "kind": "edge",
+        "outcome": "failed",
+        "duration_ms": 4424,
+        "failure_message": "AssertionError: 3 control(s) show no visible change when focused with the keyboard: [\"<button> 'school Help getting started'\", \"<button> 'Close Welcome Banner'\", \"<a> 'Open Worldwide Application Security Project (OWASP'\"]. Keyboard users cannot see where they are.\nassert [\"<button> 's...ject (OWASP'\"] == []\n  \n  Left contains 3 more items, first extra item: \"<button> 'school Help getting started'\"\n  Use -v to get more diff"
+      },
+      {
+        "description": "Text is readable against its background (WCAG AA: 4.5:1 for normal text, 3:1 for large text).",
+        "module": "accessibility",
+        "kind": "positive",
+        "outcome": "failed",
+        "duration_ms": 13071,
+        "failure_message": "AssertionError: 10 text element(s) are hard to read:\n  http://juice-shop:3000/: 'Only 1 left' 3.18:1 (needs 4.5:1) - rgb(255, 255, 255) on rgb(104, 159, 56)\n  http://juice-shop:3000/: 'Only 1 left' 3.18:1 (needs 4.5:1) - rgb(255, 255, 255) on rgb(104, 159, 56)\n  http://juice-shop:3000/: 'Only 3 left' 3.18:1 (needs 4.5:1) - rgb(255, 255, 255) on rgb(104, 159, 56)\n  http://juice-shop:3000/: 'Help getting started' 3.16:1 (needs 4.5:1) - rgb(255, 255, 255) on rgb(255, 87, 34)\n[+10 more lines; full report in element text]"
+      },
+      {
+        "description": "The start page raises no uncaught JavaScript errors, even with third-party resources unavailable. [desktop 1440x900]",
+        "module": "availability",
+        "kind": "edge",
+        "outcome": "failed",
+        "duration_ms": 4154,
+        "failure_message": "Failed: The page throws uncaught JavaScript errors when third-party resources are unavailable. Blocked (outside the target): ['http://cdnjs.cloudflare.com/ajax/libs/cookieconsent2/3.1.0/cookieconsent.min.css', 'http://cdnjs.cloudflare.com/ajax/libs/cookieconsent2/3.1.0/cookieconsent.min.js', 'http://cdnjs.cloudflare.com/ajax/libs/jquery/2.2.4/jquery.min.js']. Errors: [\"Cannot read properties of undefined (reading 'initialise')\"]. Users behind a privacy blocker or during a CDN outage would hit th...\n[truncated; full report in element text]"
+      },
+      {
+        "description": "The start page raises no uncaught JavaScript errors, even with third-party resources unavailable. [phone 390x844]",
+        "module": "availability",
+        "kind": "edge",
+        "outcome": "failed",
+        "duration_ms": 2573,
+        "failure_message": "Failed: The page throws uncaught JavaScript errors when third-party resources are unavailable. Blocked (outside the target): ['http://cdnjs.cloudflare.com/ajax/libs/cookieconsent2/3.1.0/cookieconsent.min.css', 'http://cdnjs.cloudflare.com/ajax/libs/cookieconsent2/3.1.0/cookieconsent.min.js', 'http://cdnjs.cloudflare.com/ajax/libs/jquery/2.2.4/jquery.min.js']. Errors: [\"Cannot read properties of undefined (reading 'initialise')\"]. Users behind a privacy blocker or during a CDN outage would hit th...\n[truncated; full report in element text]"
+      },
+      {
+        "description": "The start page raises no uncaught JavaScript errors, even with third-party resources unavailable. [tablet 820x1180]",
+        "module": "availability",
+        "kind": "edge",
+        "outcome": "failed",
+        "duration_ms": 3014,
+        "failure_message": "Failed: The page throws uncaught JavaScript errors when third-party resources are unavailable. Blocked (outside the target): ['http://cdnjs.cloudflare.com/ajax/libs/cookieconsent2/3.1.0/cookieconsent.min.css', 'http://cdnjs.cloudflare.com/ajax/libs/cookieconsent2/3.1.0/cookieconsent.min.js', 'http://cdnjs.cloudflare.com/ajax/libs/jquery/2.2.4/jquery.min.js']. Errors: [\"Cannot read properties of undefined (reading 'initialise')\"]. Users behind a privacy blocker or during a CDN outage would hit th...\n[truncated; full report in element text]"
+      },
+      {
+        "description": "The start page answers without an HTTP error and has a page title. [desktop 1440x900]",
+        "module": "availability",
+        "kind": "positive",
+        "outcome": "passed",
+        "duration_ms": 2582,
+        "failure_message": null
+      },
+      {
+        "description": "The start page answers without an HTTP error and has a page title. [phone 390x844]",
+        "module": "availability",
+        "kind": "positive",
+        "outcome": "passed",
+        "duration_ms": 3459,
+        "failure_message": null
+      },
+      {
+        "description": "The start page answers without an HTTP error and has a page title. [tablet 820x1180]",
+        "module": "availability",
+        "kind": "positive",
+        "outcome": "passed",
+        "duration_ms": 2786,
+        "failure_message": null
+      },
+      {
+        "description": "No script, style, image or API call made by the start page fails with a 5xx server error. [desktop 1440x900]",
+        "module": "availability",
+        "kind": "positive",
+        "outcome": "passed",
+        "duration_ms": 2762,
+        "failure_message": null
+      },
+      {
+        "description": "No script, style, image or API call made by the start page fails with a 5xx server error. [phone 390x844]",
+        "module": "availability",
+        "kind": "positive",
+        "outcome": "passed",
+        "duration_ms": 3282,
+        "failure_message": null
+      },
+      {
+        "description": "No script, style, image or API call made by the start page fails with a 5xx server error. [tablet 820x1180]",
+        "module": "availability",
+        "kind": "positive",
+        "outcome": "passed",
+        "duration_ms": 2599,
+        "failure_message": null
+      },
+      {
+        "description": "Requesting a page that does not exist gives a normal 'not found' answer, not a server crash (5xx). [desktop 1440x900]",
+        "module": "availability",
+        "kind": "negative",
+        "outcome": "passed",
+        "duration_ms": 1961,
+        "failure_message": null
+      },
+      {
+        "description": "Requesting a page that does not exist gives a normal 'not found' answer, not a server crash (5xx). [phone 390x844]",
+        "module": "availability",
+        "kind": "negative",
+        "outcome": "passed",
+        "duration_ms": 1709,
+        "failure_message": null
+      },
+      {
+        "description": "Requesting a page that does not exist gives a normal 'not found' answer, not a server crash (5xx). [tablet 820x1180]",
+        "module": "availability",
+        "kind": "negative",
+        "outcome": "passed",
+        "duration_ms": 1245,
+        "failure_message": null
+      },
+      {
+        "description": "Every visible form field has a label, and every required field can show the user a message when it is left empty.",
+        "module": "forms",
+        "kind": "negative",
+        "outcome": "passed",
+        "duration_ms": 17543,
+        "failure_message": null
+      },
+      {
+        "description": "Each page has a title (WCAG 2.4.2), a language (WCAG 3.1.1) and a mobile viewport tag.",
+        "module": "pages",
+        "kind": "positive",
+        "outcome": "passed",
+        "duration_ms": 14887,
+        "failure_message": null
+      },
+      {
+        "description": "Each page answers without an error, runs without JavaScript errors, and loads all its own images, scripts and styles. [desktop 1440x900]",
+        "module": "pages",
+        "kind": "positive",
+        "outcome": "failed",
+        "duration_ms": 17081,
+        "failure_message": "AssertionError: 5 problem(s):\n  http://juice-shop:3000/: JavaScript error: Cannot read properties of undefined (reading 'initialise')\n  http://juice-shop:3000/#/about: console error: ERROR TypeError: Cannot read properties of undefined (reading 'nativeElement')\n      at oe.setStyles (http://juice-shop:3000/vendor.js:1:263042)\n      at oe.ngDoCheck (http://juice-shop:3000/vendor.js:1:2\n[+5 more lines; full report in element text]"
+      },
+      {
+        "description": "Each page answers without an error, runs without JavaScript errors, and loads all its own images, scripts and styles. [phone 390x844]",
+        "module": "pages",
+        "kind": "positive",
+        "outcome": "failed",
+        "duration_ms": 16767,
+        "failure_message": "AssertionError: 5 problem(s):\n  http://juice-shop:3000/: JavaScript error: Cannot read properties of undefined (reading 'initialise')\n  http://juice-shop:3000/#/about: console error: ERROR TypeError: Cannot read properties of undefined (reading 'nativeElement')\n      at oe.setStyles (http://juice-shop:3000/vendor.js:1:263042)\n      at oe.ngDoCheck (http://juice-shop:3000/vendor.js:1:2\n[+5 more lines; full report in element text]"
+      },
+      {
+        "description": "Each page answers without an error, runs without JavaScript errors, and loads all its own images, scripts and styles. [tablet 820x1180]",
+        "module": "pages",
+        "kind": "positive",
+        "outcome": "failed",
+        "duration_ms": 20653,
+        "failure_message": "AssertionError: 5 problem(s):\n  http://juice-shop:3000/: JavaScript error: Cannot read properties of undefined (reading 'initialise')\n  http://juice-shop:3000/#/about: console error: ERROR TypeError: Cannot read properties of undefined (reading 'nativeElement')\n      at oe.setStyles (http://juice-shop:3000/vendor.js:1:263042)\n      at oe.ngDoCheck (http://juice-shop:3000/vendor.js:1:2\n[+5 more lines; full report in element text]"
+      },
+      {
+        "description": "On a simulated mid-range phone, pages show their main content, stay stable and weigh within the limits.",
+        "module": "performance",
+        "kind": "boundary",
+        "outcome": "failed",
+        "duration_ms": 21431,
+        "failure_message": "AssertionError: Too slow on a mid-range phone:\n  http://juice-shop:3000/: Largest Contentful Paint 5236ms is over the limit of 4000ms (aim for under 2500ms)\n  http://juice-shop:3000/: Load time 9022ms is over the limit of 8000ms (aim for under 3000ms)\n  http://juice-shop:3000/#/login: Largest Contentful Paint 5236ms is over the limit of 4000ms (aim for under 2500ms)\n  http://juice-shop:3000/#/login: Load time 9022ms is over the limit of 8000ms (aim for under 3000ms)\n[+11 more lines; full report in element text]"
+      },
+      {
+        "description": "At this screen width the page is not wider than the screen (no sideways scrolling).",
+        "module": "responsive",
+        "kind": "boundary",
+        "outcome": "passed",
+        "duration_ms": 3510,
+        "failure_message": null
+      },
+      {
+        "description": "At this screen width the page is not wider than the screen (no sideways scrolling).",
+        "module": "responsive",
+        "kind": "boundary",
+        "outcome": "passed",
+        "duration_ms": 3570,
+        "failure_message": null
+      },
+      {
+        "description": "At this screen width the page is not wider than the screen (no sideways scrolling).",
+        "module": "responsive",
+        "kind": "boundary",
+        "outcome": "passed",
+        "duration_ms": 2603,
+        "failure_message": null
+      },
+      {
+        "description": "The page has a <meta name=\"viewport\"> tag so phones render it at device width.",
+        "module": "responsive",
+        "kind": "positive",
+        "outcome": "passed",
+        "duration_ms": 1359,
+        "failure_message": null
+      }
+    ]
+  },
+  "crawl": null,
+  "ai_summaries": [],
+  "limitations": [
+    "Automated testing finds many problems, but not all of them. A clean result does not prove a website is secure.",
+    "Suspected findings were reported by a tool and have not been proven. Each one needs a person to verify it.",
+    "Confirmed findings were either reproduced on an independent second check or verified by a person (see 'verified').",
+    "Active attack tests (OWASP ZAP) are only run against lab targets the owner controls.",
+    "Cookies, tokens, passwords and authorization headers were removed from the evidence in this report."
+  ]
+}
